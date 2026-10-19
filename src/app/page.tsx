@@ -5,7 +5,6 @@ import { PillarRows, type Pillar } from "@/components/public/sections/PillarRows
 import { CalloutSlab } from "@/components/public/sections/CalloutSlab";
 import { FinalCtaSection } from "@/components/public/FinalCtaSection";
 import { QuoteSlabSection } from "@/components/public/QuoteSlabSection";
-import { SectionNav } from "@/components/public/SectionNav";
 import dynamic from "next/dynamic";
 
 const CarouselSection = dynamic(() => import("@/components/public/sections/CarouselSection").then(mod => mod.CarouselSection));
@@ -98,7 +97,6 @@ const CAROUSEL_ITEMS = [
 export default function VehicleRepairsPage() {
   return (
     <main className="rg-public relative">
-      <SectionNav />
       <PageHero
         screenLabel="Overview"
         image={{ src: "/images/redesign/webp/hero.webp", alt: "Raymond Gray EV and automotive services" }}

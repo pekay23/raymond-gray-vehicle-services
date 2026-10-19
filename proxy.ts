@@ -1,43 +1,12 @@
-import { NextResponse } from "next/server";
-import type { NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 
 /**
- * Paths that must never be reachable via the browser (env files, lockfiles,
- * config, build metadata). These are blocked with 404 to avoid leaking
- * implementation details or secrets.
+ * Next.js 16 Proxy file (replaces deprecated middleware.ts).
+ *
+ * IMPORTANT: This proxy is route-protection only. It does NOT gate page routes.
+ * The matcher regex excludes all static assets and dev-mode paths.
  */
-const SENSITIVE_PATHS = [
-  "/.env",
-  "/.env.local",
-  "/.env.production",
-  "/.env.development",
-  "/.git/",
-  "/.gitignore",
-  "/.npmrc",
-  "/.yarnrc",
-  "/.yarnrc.yml",
-  "/package.json",
-  "/package-lock.json",
-  "/pnpm-lock.yaml",
-  "/bun.lock",
-  "/bun.lockb",
-  "/bunfig.toml",
-  "/tsconfig.json",
-  "/next.config.ts",
-  "/next.config.mjs",
-  "/next.config.js",
-  "/proxy.ts",
-  "/.next/",
-  "/Dockerfile",
-  "/docker-compose.yml",
-  "/docker-compose.yaml",
-  "/vercel.json",
-];
-
-const isSensitivePath = (pathname: string) =>
-  SENSITIVE_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
-
-export function proxy(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
 
   // Block sensitive files/config from being fetched directly.
@@ -57,7 +26,32 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  return response;
+}
+
+const SENSITIVE_PATHS = [
+  "/.env",
+  "/.git/",
+  "/.next/",
+  "/node_modules/",
+  "/package.json",
+  "/tsconfig.json",
+  "/next.config.*",
+  "/proxy.*",
+  "/middleware.*",
+  "/bun.lock",
+  "/scripts/",
+  "/src/",
+  "/public/.well-known/",
+];
+
+function isSensitivePath(path: string): boolean {
+  for (const prefix of SENSITIVE_PATHS) {
+    if (path === prefix || path.startsWith(prefix)) return true;
+  }
+  return false;
 }
 
 export const config = {
@@ -67,8 +61,9 @@ export const config = {
      * - api (API routes)
      * - _next/static (static files)
      * - _next/image (image optimization files)
+     * - _next/development (Turbopack dev-mode HMR & page chunks)
      * - favicon.ico (favicon file)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api|_next/static|_next/image|_next/development|favicon.ico).*)",
   ],
 };

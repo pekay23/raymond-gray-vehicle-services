@@ -27,7 +27,17 @@ export function CapabilityIndex({ screenLabel = "What We Do" }: { screenLabel?: 
     if (!el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    // If the section is already in the viewport on initial load, the
+    // ScrollTrigger "top 72%" condition may never be met and rows stay hidden.
+    const rect = el.getBoundingClientRect();
+    const alreadyVisible = rect.top < window.innerHeight * 0.72;
+
     const ctx = gsap.context(() => {
+      if (alreadyVisible) {
+        // Skip the from/to animation — rows are already in view.
+        gsap.set("[data-cap-row]", { yPercent: 0, opacity: 1 });
+        return;
+      }
       gsap.from("[data-cap-row]", {
         yPercent: 40,
         opacity: 0,

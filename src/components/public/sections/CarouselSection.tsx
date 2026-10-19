@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import { SectionShell } from "../SectionShell";
 import { DisplayHeading } from "../DisplayHeading";
@@ -30,6 +30,8 @@ export function CarouselSection({
 }: CarouselSectionProps) {
   const sectionRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const spacerRef = useRef<HTMLDivElement>(null);
+  const endSpacerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -40,12 +42,29 @@ export function CarouselSection({
     // (see globals.css) so every card stays reachable without motion.
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    // Calculate spacer width dynamically so the first card starts at 10% from
+    // the left edge regardless of viewport size or zoom level.
+    const updateSpacer = () => {
+      if (!trackRef.current || !spacerRef.current || !endSpacerRef.current || !sectionRef.current) return;
+      const containerWidth = sectionRef.current.clientWidth;
+      const spacerWidth = containerWidth * 0.10; // 10% from left edge
+      spacerRef.current.style.width = `${spacerWidth}px`;
+      endSpacerRef.current.style.width = `${spacerWidth}px`;
+    };
+
+    updateSpacer();
+    window.addEventListener("resize", updateSpacer);
+
     const ctx = gsap.context(() => {
       if (!trackRef.current || !sectionRef.current) return;
       const trackWidth = trackRef.current.scrollWidth;
+      const containerWidth = sectionRef.current.clientWidth;
+
+      // If the track is narrower than the viewport, no scrolling is needed.
+      if (trackWidth <= containerWidth) return;
 
       gsap.to(trackRef.current, {
-        x: () => -(trackWidth - window.innerWidth),
+        x: () => -(trackWidth - containerWidth),
         ease: "none",
         scrollTrigger: {
           trigger: sectionRef.current,
@@ -59,7 +78,10 @@ export function CarouselSection({
       });
     }, sectionRef);
 
-    return () => ctx.revert();
+    return () => {
+      window.removeEventListener("resize", updateSpacer);
+      ctx.revert();
+    };
   }, [items]);
 
   return (
@@ -80,9 +102,10 @@ export function CarouselSection({
           <div
             ref={trackRef}
             className="flex gap-8 lg:gap-12 w-max"
+            style={{ willChange: "transform" }}
           >
-            {/* Start spacer for perfect centering */}
-            <div className="shrink-0 w-[calc(50vw-42.5vw)] md:w-[calc(50vw-30vw)] lg:w-[calc(50vw-20vw)] min-w-[calc(50vw-300px)] -mr-8 lg:-mr-12" />
+            {/* Start spacer: width set dynamically in updateSpacer() */}
+            <div ref={spacerRef} className="shrink-0" />
 
             {items.map((item) => (
               <div
@@ -105,8 +128,9 @@ export function CarouselSection({
               </div>
             ))}
 
-            {/* End spacer for perfect centering */}
-            <div className="shrink-0 w-[calc(50vw-42.5vw)] md:w-[calc(50vw-30vw)] lg:w-[calc(50vw-20vw)] min-w-[calc(50vw-300px)] -ml-8 lg:-ml-12" />
+            {/* End spacer: mirrors the start spacer so the last card also
+                centers on the viewport when scrubbed to the end. */}
+            <div ref={endSpacerRef} className="shrink-0" />
           </div>
         </div>
       </SectionShell>

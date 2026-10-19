@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const cspHeader = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' https://fonts.googleapis.com",
+  "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'",
   "img-src 'self' data: https: blob:",
   "font-src 'self' https://fonts.gstatic.com",
   "connect-src 'self' https://www.raymond-gray.org",
@@ -20,40 +20,44 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 14400,
   },
   async headers() {
+    const isDev = process.env.NODE_ENV === "development";
+    const headers = [
+      {
+        key: "X-Frame-Options",
+        value: "SAMEORIGIN",
+      },
+      {
+        key: "X-Content-Type-Options",
+        value: "nosniff",
+      },
+      {
+        key: "Referrer-Policy",
+        value: "origin-when-cross-origin",
+      },
+      {
+        key: "Permissions-Policy",
+        value:
+          "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+      },
+    ];
+
+    // Skip strict CSP in development so Turbopack dev-mode assets and
+    // inline styles/scripts load without console noise.
+    if (!isDev) {
+      headers.push({
+        key: "Content-Security-Policy",
+        value: cspHeader,
+      });
+      headers.push({
+        key: "Strict-Transport-Security",
+        value: "max-age=31536000; includeSubDomains",
+      });
+    }
+
     return [
       {
         source: "/:path*",
-        headers: [
-          {
-            key: "X-Frame-Options",
-            value: "DENY",
-          },
-          {
-            key: "X-Content-Type-Options",
-            value: "nosniff",
-          },
-          {
-            key: "Referrer-Policy",
-            value: "strict-origin-when-cross-origin",
-          },
-          {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), xr=(), gyroscope=(), accelerometer=(), magnetometer=()",
-          },
-          {
-            key: "Content-Security-Policy",
-            value: cspHeader,
-          },
-        ],
-      },
-      {
-        source: "/_next/static/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
+        headers,
       },
     ];
   },

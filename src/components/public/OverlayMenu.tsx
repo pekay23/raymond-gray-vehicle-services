@@ -9,7 +9,7 @@ interface OverlayMenuProps {
   onClose: () => void;
 }
 
-// Page-to-page navigation only. In-page section jumping is handled by SectionNav.
+// Page-to-page navigation only.
 const NAV_LINKS = [
   { href: "/", label: "Home", num: "01" },
   { href: "/book", label: "Book a Service", num: "02" },
@@ -53,21 +53,6 @@ export const OverlayMenu: React.FC<OverlayMenuProps> = ({ isOpen, onClose }) => 
           />
         </Link>
         <div className="rg-nav-actions">
-          <Link
-            href="/book"
-            onClick={onClose}
-            className="rg-nav-login"
-            style={{
-              color: 'inherit',
-              fontFamily: 'var(--rg-mono)',
-              fontSize: '11px',
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              fontWeight: 500,
-            }}
-          >
-            Book a service
-          </Link>
           <button
             onClick={onClose}
             className="rg-overlay-close"

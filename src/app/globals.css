@@ -1138,6 +1138,8 @@
 .rg-shell,
 .rg-section {
   width: 100%;
+  max-width: var(--rg-container, 1440px);
+  margin-inline: auto;
   padding-right: var(--rg-pad-x);
   padding-left: var(--rg-pad-x);
 }

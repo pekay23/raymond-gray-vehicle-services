@@ -22,6 +22,19 @@ export const Reveal: React.FC<RevealProps> = ({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const checkInViewport = () => {
+      const rect = el.getBoundingClientRect();
+      const inViewport =
+        rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight;
+      if (inViewport) setIsRevealed(true);
+    };
+
+    // Reveal immediately if already in viewport (handles SSR/initial load).
+    checkInViewport();
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -38,9 +51,7 @@ export const Reveal: React.FC<RevealProps> = ({
       { threshold: 0.1 }
     );
 
-    if (ref.current) {
-      observer.observe(ref.current);
-    }
+    observer.observe(el);
 
     return () => observer.disconnect();
   }, [triggerOnce]);
