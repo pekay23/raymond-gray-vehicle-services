@@ -1,9 +1,11 @@
-﻿# Future Plans: Raymond Gray Vehicle Services Subdomain
+# Future Plans: Raymond Gray Vehicle Services Subdomain
+
+> Planning snapshot: hosting, DNS, and cross-project integration status require separate verification.
 
 ## Phase 3: Deployment & Infrastructure Setup
 
 ### 1. Vercel Deployment
-- Initialize a Git repository for this project and push to GitHub.
+- The project is in a Git repository. Check the current remote and deployment configuration before planning releases.
 - Import the repository into Vercel as a Next.js project.
 - Configure Environment Variables in Vercel:
   - set `NEXT_PUBLIC_API_URL` to `https://www.raymond-gray.org` (the production API endpoint for the main platform — note the `www`; the apex redirects and can drop POST bodies).
