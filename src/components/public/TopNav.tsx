@@ -14,10 +14,6 @@ export const TopNav: React.FC = () => {
   const [currentSection, setCurrentSection] = useState("");
   const pathname = usePathname();
   const isLegalPage = pathname === '/privacy' || pathname === '/terms';
-  const isHome = pathname === "/";
-  // The home hero's building signage already shows the wordmark, so hide the nav
-  // wordmark while the transparent header sits over the hero; reveal it once scrolled.
-  const hideWordmark = isHome && !isScrolled && !isMenuOpen;
 
   const handleScroll = useCallback(() => {
     const scrollY = window.scrollY;
@@ -56,13 +52,22 @@ export const TopNav: React.FC = () => {
   return (
     <>
       <Link
+        href="/"
+        aria-label="Raymond Gray Vehicle Services home"
+        className="fixed left-4 z-100 flex items-center justify-center w-11 h-11 rounded-full bg-[#12252c]/85 lg:hidden focus-visible:outline-2 focus-visible:outline-white"
+        style={{ top: 'calc(12px + env(safe-area-inset-top, 0px))', visibility: isMenuOpen || isHidden ? 'hidden' : 'visible' }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/logos/RaymondgraylogoNoTextNoBG.png" alt="" className="w-7 h-7 object-contain brightness-0 invert" />
+      </Link>
+      <Link
         href="/book"
         className="rg-mobile-top-action fixed right-[5.75rem] top-3 z-100 inline-flex min-h-11 appearance-none items-center justify-center border-0 bg-transparent px-3 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] lg:hidden"
         style={{
           top: 'calc(12px + env(safe-area-inset-top, 0px))',
         }}
       >
-        Book a Service
+        Choose a Service
       </Link>
       <button
         onClick={() => setIsMenuOpen(true)}
@@ -121,11 +126,9 @@ export const TopNav: React.FC = () => {
       >
         <Link
           href="/"
-          aria-hidden={hideWordmark}
-          tabIndex={hideWordmark ? -1 : 0}
           style={{
-            pointerEvents: hideWordmark ? 'none' : 'auto',
-            opacity: hideWordmark ? 0 : 1,
+            pointerEvents: 'auto',
+            opacity: 1,
             transition: 'opacity 500ms cubic-bezier(0.16, 1, 0.3, 1), color 400ms',
             display: 'flex',
             alignItems: 'center',
@@ -179,7 +182,7 @@ export const TopNav: React.FC = () => {
               transition: 'color 400ms',
             }}
           >
-            Book a Service
+            Choose a Service
           </Link>
 
           {/* Menu button — handoff: mono 11px, tracking 0.12em, gap 12px */}

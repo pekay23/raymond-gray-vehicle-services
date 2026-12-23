@@ -14,9 +14,18 @@ const footerLinks = [
     title: "Company",
     links: [
       { href: "/faqs", label: "FAQs" },
-      { href: "/book", label: "Book a Service" },
+      { href: "/book", label: "Request a Service" },
+      { href: "/book?journey=roadside", label: "Roadside Help" },
+      { href: "/track", label: "Track a Job" },
       { href: "/privacy", label: "Privacy Policy" },
       { href: "/terms", label: "Terms of Service" },
+    ],
+  },
+  {
+    title: "VMMS access",
+    links: [
+      { href: "https://vmms.raymond-gray.org/?audience=owner", label: "Vehicle owner sign in" },
+      { href: "https://vmms.raymond-gray.org/?audience=staff", label: "Vehicle staff sign in" },
     ],
   },
   {
@@ -40,7 +49,7 @@ export function Footer() {
               alt="Raymond Gray"
               className="w-10 h-10 object-contain brightness-0 invert opacity-90"
             />
-            <span className="font-display font-bold text-xl text-white tracking-tight whitespace-nowrap">
+            <span className="font-display font-bold text-base sm:text-xl text-white tracking-tight">
               Raymond Gray <span className="font-normal text-white/60">| Vehicle Services</span>
             </span>
           </div>

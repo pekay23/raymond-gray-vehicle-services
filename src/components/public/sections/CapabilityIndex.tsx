@@ -8,8 +8,8 @@ import { registerGsap, gsap } from "@/lib/gsap";
 const CAPABILITIES = [
   { num: "01", title: "EV Maintenance", desc: "Scheduled PPM, battery-health checks, diagnostics, and responsive repair.", href: "/#ev-maintenance" },
   { num: "02", title: "ICE Servicing", desc: "Heavy and light-duty servicing, diagnostics, and scheduled maintenance.", href: "/#fleet" },
-  { num: "03", title: "Fleet Management", desc: "GPS tracking, dispatch optimisation, and monthly fleet reporting.", href: "/#fleet" },
-  { num: "04", title: "Charging Infrastructure", desc: "Site assessment, charger specification, and accredited installation.", href: "/#fleet" },
+  { num: "03", title: "Fleet Management", desc: "Maintenance planning, service records, and scoped reporting for fleets.", href: "/#fleet" },
+  { num: "04", title: "Charging Infrastructure", desc: "Discuss site needs, charger options, and specialist installation requirements.", href: "/#fleet" },
 ];
 
 /**
