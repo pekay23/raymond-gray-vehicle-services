@@ -4,10 +4,8 @@ import { randomUUID } from "crypto";
 // Server-to-server transactional proxy for vehicle bookings.
 //
 // Every booking is wrapped in a transaction (proxy tx) with a unique
-// `x-tx-id` idempotency key. The same tx id sent twice is treated as a retry
-// of the same transaction rather than a duplicate booking. This makes the
-// proxy retry-safe: if the client loses the response and resends, the platform
-// can detect the in-flight/completed tx and not double-book.
+// `x-tx-id` and idempotency key for upstream correlation. The parent currently
+// does not persist these keys, so forwarding them alone does not guarantee deduplication.
 //
 // The browser POSTs here (same-origin, so no CORS), and this handler relays
 // the booking to the main Raymond Gray platform's dedicated vehicle-bookings
@@ -90,6 +88,9 @@ export async function POST(request: Request) {
     // carrying the tx id through as the idempotency key. Only whitelisted
     // fields are forwarded — unknown fields from the client are dropped so the
     // platform never receives unexpected data.
+    if (body.formLoadedAt !== undefined && (typeof body.formLoadedAt !== "number" || !Number.isFinite(body.formLoadedAt) || body.formLoadedAt < 0 || body.formLoadedAt > Date.now())) {
+      return NextResponse.json({ error: "Invalid form timestamp", txId }, { status: 400 });
+    }
     const payload = {
       fullName: body.fullName,
       whatsappNumber: body.whatsappNumber,
@@ -110,10 +111,11 @@ export async function POST(request: Request) {
         `${body.serviceType || "Service"} booking — no additional notes provided.`,
       preferredDate: body.preferredDate || undefined,
       bookingOption: body.bookingOption || "dropoff",
-      // formLoadedAt is set server-side; a client-supplied timestamp can be
-      // spoofed to bypass the platform's submit-timing check.
-      formLoadedAt: new Date().toISOString(),
-      // Attach the tx id so the platform can dedupe / reconcile this booking.
+      // Parent validation expects the original numeric millisecond form-load timestamp, not an ISO string.
+      // Preserve its honeypot and timing checks; these fields are not authentication.
+      formLoadedAt: body.formLoadedAt,
+      honeypot: body.honeypot,
+      // Forward correlation keys; persistence/deduplication belongs to the parent API.
       txId,
       idempotencyKey,
     };

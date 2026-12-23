@@ -36,20 +36,20 @@ export const metadata: Metadata = {
     template: "%s | Raymond Gray Vehicle Services",
   },
   description:
-    "Every vehicle, one team, professional standards. Independent EV sales, scheduled EV & ICE maintenance, fleet management, and charging infrastructure — built on Raymond Gray's engineering discipline.",
+    "Every vehicle, one team, professional standards. Scheduled EV & ICE maintenance, fleet management, and charging infrastructure — built on Raymond Gray's engineering discipline.",
   openGraph: {
     type: "website",
     siteName: "Raymond Gray Vehicle Services",
     title: "EV & Automotive Services | Raymond Gray",
     description:
-      "Independent EV sales, scheduled EV & ICE maintenance, fleet management, and charging infrastructure — one accountable team.",
+      "Scheduled EV & ICE maintenance, fleet management, and charging infrastructure — one accountable team.",
     url: "https://vehicleservices.raymond-gray.org",
     images: [{ url: "/images/redesign/webp/og-default.webp", width: 1200, height: 630, alt: "Raymond Gray EV & Automotive Services" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "EV & Automotive Services | Raymond Gray",
-    description: "One team for every vehicle — EV sales, EV & ICE maintenance, fleet, and charging.",
+    description: "One team for every vehicle — EV & ICE maintenance, fleet, and charging.",
     images: ["/images/redesign/webp/og-default.webp"],
   },
   icons: {

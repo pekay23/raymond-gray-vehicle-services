@@ -11,7 +11,7 @@ const faqData = [
     questions: [
       [
         "What is Raymond Gray EV & Automotive Services?",
-        "We bring electric-vehicle sales, EV maintenance, traditional ICE vehicle servicing, and complete fleet management under one roof — built on the same engineering discipline and preventive-maintenance infrastructure that manages our clients' building systems.",
+        "We bring EV maintenance, traditional ICE vehicle servicing, and complete fleet management under one roof — built on the same engineering discipline and preventive-maintenance infrastructure that manages our clients' building systems.",
       ],
       [
         "Is this a garage?",
@@ -20,19 +20,6 @@ const faqData = [
       [
         "Where do you operate?",
         "We operate in Ghana, bringing UK-standard discipline together with deep local expertise.",
-      ],
-    ],
-  },
-  {
-    category: "EV Sales",
-    questions: [
-      [
-        "Are you tied to a manufacturer or dealer?",
-        "No. We work for you — researching, comparing, and sourcing the electric vehicle that best fits your usage, environment, and budget, from executive sedans to utility vehicles and corporate pool cars.",
-      ],
-      [
-        "What does the sales process include?",
-        "A needs assessment, a curated and honest side-by-side shortlist, real-world range analysis (not manufacturer claims), a total-cost-of-ownership projection, procurement through authorised dealers, negotiation support, delivery coordination, and charging-setup coordination.",
       ],
     ],
   },
@@ -113,7 +100,7 @@ export function FaqsContent() {
         <div className="rg-page-hero-bottom">
           <Reveal delay={500}>
             <p className="rg-lede">
-              Everything you need to know about EV sales, maintenance, fleet management, charging, and booking.
+              Everything you need to know about maintenance, fleet management, charging, and booking.
             </p>
           </Reveal>
         </div>

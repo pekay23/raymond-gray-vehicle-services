@@ -47,3 +47,9 @@ public/images/old section images/
 .env.local
 .env
 .env.*.local
+/dist/
+.vinext/
+.cloudflare/
+
+.dev.vars
+.dev.vars.*

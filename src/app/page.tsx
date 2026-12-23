@@ -17,7 +17,7 @@ import { FaqTeaser } from "@/components/public/sections/FaqTeaser";
 export const metadata: Metadata = {
   title: "EV & Automotive Services | Raymond Gray",
   description:
-    "Every vehicle, one team, professional standards. Independent EV sales advice, scheduled EV and ICE maintenance, fleet management, and charging infrastructure — built on Raymond Gray's engineering discipline.",
+    "Every vehicle, one team, professional standards. Scheduled EV and ICE maintenance, fleet management, and charging infrastructure — built on Raymond Gray's engineering discipline.",
 };
 
 const FLEET_LINES: Pillar[] = [
@@ -68,7 +68,7 @@ const STATS = [
 
 const PROCESS: TimelineStep[] = [
   { phase: "01 · Assess", title: "Understand the fleet", desc: "We confirm your vehicles, usage, and goals — ICE, EV, or mixed — and how you actually drive." },
-  { phase: "02 · Source / Service", title: "Right vehicle, right work", desc: "Independent sourcing for new vehicles; manufacturer-aligned PPM and repair for the ones you run." },
+  { phase: "02 · Service", title: "The right work for every vehicle", desc: "Manufacturer-aligned PPM and repair for the vehicles you run." },
   { phase: "03 · Document", title: "Record everything", desc: "Every service, battery-health check, and repair is logged against each vehicle." },
   { phase: "04 · Report", title: "Monthly visibility", desc: "A monthly fleet-health summary — costs, utilisation, and maintenance status at a glance." },
 ];
@@ -111,24 +111,6 @@ export default function VehicleRepairsPage() {
 
       <CapabilityIndex />
 
-
-      <div id="ev-sales" aria-hidden />
-      <SplitFeature
-        screenLabel="EV Sales"
-        eyebrow="EV Sales — Independent Advice"
-        title={<>The right vehicle — <em>not</em> the one we&apos;re paid to sell.</>}
-        body="We're not tied to any manufacturer or dealer. We assess your real usage, compare honestly, and project the true cost of ownership — then coordinate procurement, delivery, and charging setup."
-        image={{ src: "/images/redesign/webp/abstract.webp", alt: "Independent EV sales advice" }}
-        priority
-        points={[
-          "Fleet or personal needs assessment",
-          "Curated, honest side-by-side comparison",
-          "Real-world range — not manufacturer claims",
-          "Total cost of ownership projection",
-          "Procurement via authorised dealers & OEMs",
-          "Delivery, orientation and charging setup",
-        ]}
-      />
 
       <div id="ev-maintenance" aria-hidden />
       <SplitFeature

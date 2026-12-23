@@ -4,7 +4,6 @@ const footerLinks = [
   {
     title: "Services",
     links: [
-      { href: "/#ev-sales", label: "EV Sales" },
       { href: "/#ev-maintenance", label: "EV Maintenance" },
       { href: "/#fleet", label: "ICE Servicing" },
       { href: "/#fleet", label: "Fleet Management" },
@@ -47,7 +46,7 @@ export function Footer() {
           </div>
           <p className="rg-foot-big">Every vehicle. One <em>team</em>.</p>
           <p className="rg-body">
-            Independent EV sales, scheduled EV &amp; ICE maintenance, fleet management, and charging
+            Scheduled EV &amp; ICE maintenance, fleet management, and charging
             infrastructure — built on Raymond Gray&rsquo;s engineering discipline. Accra, Ghana.
           </p>
         </div>

@@ -6,11 +6,10 @@ import { SectionShell, DisplayHeading, Reveal } from "@/components/public";
 import { registerGsap, gsap } from "@/lib/gsap";
 
 const CAPABILITIES = [
-  { num: "01", title: "EV Sales", desc: "Independent sourcing and procurement — any make, matched to your usage and budget.", href: "/#ev-sales" },
-  { num: "02", title: "EV Maintenance", desc: "Scheduled PPM, battery-health checks, diagnostics, and responsive repair.", href: "/#ev-maintenance" },
-  { num: "03", title: "ICE Servicing", desc: "Heavy and light-duty servicing, diagnostics, and scheduled maintenance.", href: "/#fleet" },
-  { num: "04", title: "Fleet Management", desc: "GPS tracking, dispatch optimisation, and monthly fleet reporting.", href: "/#fleet" },
-  { num: "05", title: "Charging Infrastructure", desc: "Site assessment, charger specification, and accredited installation.", href: "/#fleet" },
+  { num: "01", title: "EV Maintenance", desc: "Scheduled PPM, battery-health checks, diagnostics, and responsive repair.", href: "/#ev-maintenance" },
+  { num: "02", title: "ICE Servicing", desc: "Heavy and light-duty servicing, diagnostics, and scheduled maintenance.", href: "/#fleet" },
+  { num: "03", title: "Fleet Management", desc: "GPS tracking, dispatch optimisation, and monthly fleet reporting.", href: "/#fleet" },
+  { num: "04", title: "Charging Infrastructure", desc: "Site assessment, charger specification, and accredited installation.", href: "/#fleet" },
 ];
 
 /**
@@ -65,7 +64,7 @@ export function CapabilityIndex({ screenLabel = "What We Do" }: { screenLabel?: 
           </Reveal>
           <Reveal delay={200}>
             <p className="rg-lede text-rg-ink-soft m-0">
-              From buying the right EV to keeping a mixed fleet on the road — five disciplines, one accountable team.
+              From scheduled maintenance to keeping a mixed fleet on the road — four disciplines, one accountable team.
             </p>
           </Reveal>
         </div>
