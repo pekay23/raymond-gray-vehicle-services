@@ -7,6 +7,7 @@ export default defineConfig({
     name: production ? "raymond-gray-vehicle-services" : "raymond-gray-vehicle-services-staging",
     entrypoint: production ? "./production-worker.ts" : "./staging-worker.ts",
     workersDev: !production,
+    ...(production ? { domains: ["vehicleservices.raymond-gray.org"] } : {}),
     previewUrls: false,
     observability: { enabled: true, traces: { enabled: true } },
     compatibilityDate: "2026-12-23",

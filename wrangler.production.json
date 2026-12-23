@@ -36,5 +36,11 @@
   },
   "vars": {
     "NEXT_PUBLIC_PARENT_API_URL": "https://www.raymond-gray.org"
-  }
+  },
+  "routes": [
+    {
+      "pattern": "vehicleservices.raymond-gray.org",
+      "custom_domain": true
+    }
+  ]
 }
