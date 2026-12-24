@@ -1,0 +1,60 @@
+name: Cloudflare Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.4.2
+  BOOKING_CONTRACT_V2_ENABLED: "false"
+  RG_CLOUDFLARE_PRODUCTION: "1"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Lint
+        run: bun run --bun lint
+      - name: Type check
+        run: bun run --bun tsc --noEmit
+      - name: Next build
+        run: bun run build
+      - name: Cloudflare build
+        run: bun run build:vinext
+      - name: Prepare production upload
+        run: node scripts/prepare-cloudflare-production-upload.mjs "$RUNNER_TEMP/vehicle-services-cloudflare"
+      - name: Wrangler dry run
+        run: bunx wrangler deploy --config "$RUNNER_TEMP/vehicle-services-cloudflare/wrangler.json" --dry-run
+      - name: Upload prepared Worker
+        uses: actions/upload-artifact@v4
+        with:
+          name: vehicle-services-cloudflare
+          path: ${{ runner.temp }}/vehicle-services-cloudflare
+          if-no-files-found: error
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: vehicle-services-cloudflare
+          path: vehicle-services-cloudflare
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: vehicle-services-cloudflare
+          command: deploy --config wrangler.json --keep-vars --message "Cloudflare deploy ${{ github.sha }}"

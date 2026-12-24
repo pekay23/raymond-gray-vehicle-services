@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { signedClientIpHeaders } from "@/lib/signed-client-ip";
 
 const MAX_BODY_BYTES = 64 * 1024;
 const headers = { "Cache-Control": "no-store" };
@@ -49,13 +50,14 @@ export async function POST(request: Request) {
     if (upstream.protocol !== "https:" || upstream.username || upstream.password || upstream.pathname !== "/" || upstream.search || upstream.hash) {
       return reply({ outcome: "unknown" }, 502);
     }
-    const clientIp = request.headers.get("cf-connecting-ip");
+    const signedIp = signedClientIpHeaders("/api/vehicle-bookings", bytes, request);
+    if (!signedIp) return reply({ outcome: "unknown" }, 502);
     const response = await fetch(new URL("/api/vehicle-bookings", upstream), {
       method: "POST",
       redirect: "error",
       headers: {
         "Content-Type": "application/json",
-        ...(clientIp ? { "x-forwarded-for": clientIp } : {}),
+        ...signedIp,
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(15000),

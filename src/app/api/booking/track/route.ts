@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { signedClientIpHeaders } from "@/lib/signed-client-ip";
 
 const headers = { "Cache-Control": "no-store" };
 function reply(body: object, status: number) {
@@ -25,11 +26,13 @@ export async function POST(request: Request) {
     if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) {
       return reply({ error: "Online tracking is unavailable." }, 502);
     }
-    const clientIp = request.headers.get("cf-connecting-ip");
+    const rawBody = new TextEncoder().encode(JSON.stringify({ bookingReference: body.bookingReference, trackingToken: body.trackingToken }));
+    const signedIp = signedClientIpHeaders("/api/vehicle-bookings/track", rawBody, request);
+    if (!signedIp) return reply({ error: "Online tracking is unavailable." }, 502);
     const response = await fetch(new URL("/api/vehicle-bookings/track", origin), {
       method: "POST", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000),
-      headers: { "Content-Type": "application/json", ...(clientIp ? { "x-forwarded-for": clientIp } : {}) },
-      body: JSON.stringify({ bookingReference: body.bookingReference, trackingToken: body.trackingToken }),
+      headers: { "Content-Type": "application/json", ...signedIp },
+      body: new TextDecoder().decode(rawBody),
     });
     if (response.status === 400 || response.status === 403 || response.status === 404) {
       return reply({ error: "Access could not be verified." }, 403);
