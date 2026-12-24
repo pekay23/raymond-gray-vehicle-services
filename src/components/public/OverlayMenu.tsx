@@ -16,8 +16,8 @@ const NAV_LINKS = [
   { href: "/book?journey=roadside", label: "Roadside Help", num: "03" },
   { href: "/track", label: "Track a Job", num: "04" },
   { href: "/faqs", label: "FAQs", num: "05" },
-  { href: "https://vmms.raymond-gray.org/?audience=owner", label: "VMMS Owner Sign In", num: "06" },
-  { href: "https://vmms.raymond-gray.org/?audience=staff", label: "VMMS Staff Sign In", num: "07" },
+  { href: "https://vmms.raymond-gray.org/?audience=owner", label: "Client Sign In", num: "06" },
+  { href: "https://vmms.raymond-gray.org/?audience=staff", label: "Staff Sign In", num: "07" },
 ];
 
 import { Dialog, DialogPortal, DialogOverlay, DialogContent, DialogTitle } from "@radix-ui/react-dialog";
