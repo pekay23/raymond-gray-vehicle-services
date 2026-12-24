@@ -8,6 +8,7 @@ import { QuoteSlabSection } from "@/components/public/QuoteSlabSection";
 import dynamic from "next/dynamic";
 
 const CarouselSection = dynamic(() => import("@/components/public/sections/CarouselSection").then(mod => mod.CarouselSection));
+import { JourneyGrid } from "@/components/public/sections/JourneyGrid";
 import { CapabilityIndex } from "@/components/public/sections/CapabilityIndex";
 import { StatStrip } from "@/components/public/sections/StatStrip";
 import { ImageBand } from "@/components/public/sections/ImageBand";
@@ -38,13 +39,13 @@ const FLEET_LINES: Pillar[] = [
     label: "Fleet Management",
     title: <>Visibility, control & <em>optimised</em> operations.</>,
     points: [
-      "GPS-enabled fleet tracking and journey logging",
-      "Dispatch and logistics optimisation",
+      "Fleet maintenance planning and service history review",
+      "Attendance and resource planning discussions",
       "Maintenance scheduling and PPM calendar",
-      "Charging infrastructure management for EV fleet",
-      "Fuel and energy cost reporting — ICE & EV",
-      "Driver behaviour monitoring where applicable",
-      "Monthly fleet management report",
+      "Charging requirements for EV fleets",
+      "Fuel and energy reporting requirements",
+      "Reporting requirements reviewed with the fleet owner",
+      "Reporting options scoped with each fleet",
     ],
   },
   {
@@ -54,8 +55,8 @@ const FLEET_LINES: Pillar[] = [
       "Site assessment — power, layout, vehicle count",
       "Charger specification — AC standard or DC rapid",
       "Smart charging — load management & off-peak",
-      "Installation via accredited charger partners",
-      "Ongoing maintenance and fault management",
+      "Installation options reviewed with approved specialists",
+      "Maintenance scope agreed after site review",
     ],
   },
 ];
@@ -78,19 +79,19 @@ const CAROUSEL_ITEMS = [
     id: "1",
     image: "/images/redesign/webp/carousel_charging.webp",
     title: "Infrastructure Setup",
-    description: "From site assessment to installation of rapid DC chargers, we manage the entire lifecycle of your charging infrastructure."
+    description: "Ask us to review site needs, suitable charger options and the specialist support required before installation is agreed."
   },
   {
     id: "2",
     image: "/images/redesign/webp/carousel_workshop.webp",
     title: "Preventive Maintenance",
-    description: "Our state-of-the-art facilities ensure your mixed fleet is maintained to the highest manufacturer standards."
+    description: "Scheduled preventive maintenance is planned around vehicle requirements, available equipment and a suitable work location."
   },
   {
     id: "3",
     image: "/images/redesign/webp/carousel_van.webp",
     title: "Fleet Logistics",
-    description: "Optimize your operations with GPS-enabled tracking, routing, and comprehensive journey logging."
+    description: "Discuss maintenance schedules, service records and reporting needs for your fleet."
   }
 ];
 
@@ -102,12 +103,22 @@ export default function VehicleRepairsPage() {
         image={{ src: "/images/redesign/webp/hero.webp", alt: "Raymond Gray EV and automotive services" }}
         eyebrow="EV & Automotive Services"
         title={<>Every vehicle. One team. <em>Professional</em> standards.</>}
-        lede="This isn't a commercial garage. It's an automotive programme built on the same engineering discipline and preventive-maintenance infrastructure that manages our clients' building systems — for mixed ICE and EV fleets, and for private owners who want expert advice, not a sales pitch."
+        lede="Request servicing, repairs, roadside help, recovery, diagnostics or an EV and hybrid assessment. Our team reviews each request before confirming a booking, charge or assignment."
         ctas={[
-          { label: "Request a Fleet Assessment", href: "/book", variant: "filled" },
-          { label: "Book a Service", href: "/book", variant: "outline" },
+          { label: "Choose a Service", href: "/#journeys", variant: "filled" },
+          { label: "Roadside Help", href: "/book?journey=roadside", variant: "outline" },
         ]}
       />
+
+      <JourneyGrid />
+
+      <section className="px-(--rg-pad-x) py-12 bg-rg-bg border-y border-rg-line" aria-labelledby="secondary-offerings">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr] gap-6 items-start">
+          <div><span className="rg-eyebrow">Also available to discuss</span><h2 id="secondary-offerings" className="font-display text-2xl mt-2">Fleet &amp; vehicle advice.</h2></div>
+          <div><h3 className="font-display text-xl mb-2">Fleet services</h3><p className="text-rg-ink-soft text-sm">Discuss maintenance planning, attendance and reporting for your vehicles. The scope is agreed for each fleet.</p><a className="text-rg-accent underline text-sm" href="mailto:automechanic@raymond-gray.org?subject=Fleet%20services%20enquiry">Enquire about fleet services</a></div>
+          <div><h3 className="font-display text-xl mb-2">Vehicle advisory</h3><p className="text-rg-ink-soft text-sm">Ask for guidance on vehicle suitability, maintenance needs or an EV transition. We will confirm what advice we can provide.</p><a className="text-rg-accent underline text-sm" href="mailto:automechanic@raymond-gray.org?subject=Vehicle%20advisory%20enquiry">Enquire about vehicle advice</a></div>
+        </div>
+      </section>
 
       <CapabilityIndex />
 
@@ -119,7 +130,7 @@ export default function VehicleRepairsPage() {
         variant="muted"
         eyebrow="EV Maintenance — Scheduled & Documented"
         title={<>A named team, a <em>documented</em> service history.</>}
-        body="Structured, manufacturer-aligned preventive maintenance with battery health recorded at every visit — plus responsive fault diagnosis and a monthly fleet health summary for corporate clients."
+        body="Request manufacturer-aligned preventive maintenance and fault investigation. The team will review vehicle requirements, equipment and a suitable location before agreeing the work."
         image={{ src: "/images/redesign/webp/bento.webp", alt: "EV maintenance and charging bay" }}
         points={[
           "Manufacturer-aligned service intervals",
@@ -127,7 +138,7 @@ export default function VehicleRepairsPage() {
           "Tyres, brakes and regenerative system",
           "Charging port and connector integrity",
           "Fluids, software and firmware updates",
-          "Annual comprehensive system diagnostic",
+          "Additional diagnostics where appropriate and authorised",
         ]}
       />
 
@@ -167,8 +178,8 @@ export default function VehicleRepairsPage() {
         screenLabel="Integrated"
         eyebrow="Integrated with IFM"
         title={<>One call — a building fault <em>or</em> a fleet issue.</>}
-        body="For organisations using our IFM services, EV & Automotive folds into the same account management, reporting pack, and helpdesk — with fleet KPIs included in your monthly building report."
-        ctas={[{ label: "Request a Fleet Assessment", href: "/book", variant: "accent" }]}
+        body="For organisations using Raymond Gray IFM services, ask about coordinating vehicle requests with your account. Reporting and support arrangements depend on the agreed contract."
+        ctas={[{ label: "Enquire about Fleet Services", href: "mailto:automechanic@raymond-gray.org?subject=Fleet%20services%20enquiry", variant: "accent" }]}
         checklist={{
           label: "Built For",
           tag: "Corporate & Private",
@@ -176,7 +187,7 @@ export default function VehicleRepairsPage() {
             "Companies running mixed ICE / EV fleets",
             "Organisations transitioning to electric",
             "IFM clients integrating fleet into one model",
-            "Private owners wanting independent advice",
+            "Private owners seeking vehicle advice",
           ],
         }}
       />
@@ -185,8 +196,8 @@ export default function VehicleRepairsPage() {
 
       <FinalCtaSection
         title={<>Put your whole fleet under one <em>standard</em>.</>}
-        primaryBtn={{ label: "Request a Fleet Assessment", href: "/book" }}
-        secondaryBtn={{ label: "Book a Service", href: "/book" }}
+        primaryBtn={{ label: "Enquire about Fleet Services", href: "mailto:automechanic@raymond-gray.org?subject=Fleet%20services%20enquiry" }}
+        secondaryBtn={{ label: "Choose a Service", href: "/#journeys" }}
       />
     </main>
   );

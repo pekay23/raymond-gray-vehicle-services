@@ -11,7 +11,7 @@ const faqData = [
     questions: [
       [
         "What is Raymond Gray EV & Automotive Services?",
-        "We bring EV maintenance, traditional ICE vehicle servicing, and complete fleet management under one roof — built on the same engineering discipline and preventive-maintenance infrastructure that manages our clients' building systems.",
+        "We coordinate vehicle servicing, repair and assistance enquiries, with fleet planning and vehicle advice available on request. The team confirms the scope and suitable attendance arrangements.",
       ],
       [
         "Is this a garage?",
@@ -28,15 +28,15 @@ const faqData = [
     questions: [
       [
         "How is EV maintenance handled?",
-        "Under a structured Planned Preventive Maintenance programme with a named team who know your vehicle. Every service is documented and every battery-health check recorded — covering manufacturer-aligned intervals, diagnostics, tyres and brakes, charging-port integrity, and software updates.",
+        "Tell us your vehicle details and maintenance needs. We will review the manufacturer guidance, equipment and location needed and confirm the proposed scope. Battery checks and other diagnostics require suitable authorisation.",
       ],
       [
         "Do you service traditional (ICE) vehicles too?",
-        "Yes. We service and maintain all traditional ICE vehicles — heavy and light duty — to the same documented standards as our EV programme, including scheduled servicing, diagnostics, brakes, suspension, steering, drivetrain, and emissions work.",
+        "You can enquire about ICE servicing and repairs. We will confirm the work, location and equipment needed for your vehicle.",
       ],
       [
         "Do I get a record of work done?",
-        "Yes. A vehicle history record is maintained per vehicle, with a monthly fleet-health summary available for corporate clients.",
+        "Ask the team about service records and reporting when agreeing the scope of work.",
       ],
     ],
   },
@@ -45,15 +45,15 @@ const faqData = [
     questions: [
       [
         "What does fleet management cover?",
-        "GPS-enabled tracking and journey logging, dispatch and logistics optimisation, maintenance scheduling across all vehicles, charging-infrastructure management, fuel and energy cost reporting for ICE and EV, and a monthly fleet management report.",
+        "We can discuss fleet maintenance planning, service records, attendance needs and reporting requirements. We confirm the available scope for each fleet before agreeing a service.",
       ],
       [
         "Can you set up charging infrastructure?",
-        "Yes. We assess your sites (power availability, layout, vehicle count), specify the right chargers (AC standard or DC rapid), design smart charging with load management, and coordinate installation through accredited partners — plus ongoing maintenance.",
+        "We can discuss a site assessment and charger requirements. Any installation, specialist provider and ongoing support must be scoped and confirmed separately.",
       ],
       [
         "Can fleet sit inside our IFM contract?",
-        "Yes. For organisations already using Raymond Gray's IFM services, EV & Automotive integrates into the same account management, reporting pack, and helpdesk — fleet KPIs sit alongside building KPIs in one monthly report.",
+        "If you already use Raymond Gray IFM services, ask us how vehicle work could be coordinated with your account. Reporting and support arrangements are agreed for each contract.",
       ],
     ],
   },
@@ -62,7 +62,7 @@ const faqData = [
     questions: [
       [
         "How do I get started?",
-        "Request a fleet assessment or book a service through our booking page. We'll confirm your vehicles and requirements, then return a tailored plan.",
+        "Choose a service on the homepage or contact the vehicle team. We will review your requirements, availability and applicable charges before confirming a booking.",
       ],
       [
         "How do I reach you?",
