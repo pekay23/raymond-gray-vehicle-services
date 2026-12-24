@@ -65,12 +65,13 @@ export async function POST(request: Request) {
     if (response.status === 409) return reply({ outcome: "conflict", error: "This request needs review." }, 409);
     if (response.status === 429) return reply({ outcome: "retry", error: "Please retry later with the same request." }, 429);
     if (!response.ok) return reply({ outcome: "unknown" }, 502);
-    const data = await response.json() as { success?: boolean; persisted?: boolean; bookingReference?: string; jobId?: string; bookingStatus?: string; vmmsTransferStatus?: string };
+    const data = await response.json() as { success?: boolean; persisted?: boolean; bookingReference?: string; jobId?: string; bookingStatus?: string; vmmsTransferStatus?: string; trackingToken?: string | null };
     if (data.success !== true || data.persisted !== true || typeof data.bookingReference !== "string" || !data.bookingReference) {
       return reply({ outcome: "unknown" }, 502);
     }
     return reply({ success: true, persisted: true, bookingReference: data.bookingReference, jobId: data.jobId,
-      bookingStatus: data.bookingStatus, vmmsTransferStatus: data.vmmsTransferStatus }, 200);
+      bookingStatus: data.bookingStatus, vmmsTransferStatus: data.vmmsTransferStatus,
+      trackingToken: typeof data.trackingToken === "string" && /^[A-Za-z0-9_-]{43}$/.test(data.trackingToken) ? data.trackingToken : null }, 200);
   } catch {
     // A timeout can occur after the platform commits. Preserve the request ID
     // in the browser so the same request can be replayed.
