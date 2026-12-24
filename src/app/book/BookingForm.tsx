@@ -47,6 +47,7 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
   const [form, setForm] = useState<FormData>({ ...initial, journey: validJourney(initialJourney) ? initialJourney : "service" });
   const [result, setResult] = useState<Result>("idle");
   const [reference, setReference] = useState("");
+  const [trackingToken, setTrackingToken] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const formLoadedAt = useRef(Date.now());
@@ -104,9 +105,10 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
         headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.clientRequestId },
         body: JSON.stringify({ ...attempt.payload, clientRequestId: attempt.clientRequestId, formLoadedAt: attempt.formLoadedAt }),
       });
-      const data = response.headers.get("content-type")?.includes("application/json") ? await response.json() as { persisted?: boolean; bookingReference?: string; error?: string; outcome?: string } : null;
+      const data = response.headers.get("content-type")?.includes("application/json") ? await response.json() as { persisted?: boolean; bookingReference?: string; trackingToken?: string | null; error?: string; outcome?: string } : null;
       if (response.ok && data?.persisted === true && data.bookingReference) {
         setReference(data.bookingReference);
+        setTrackingToken(data.trackingToken || "");
         setResult("received");
         setPending(null);
         sessionStorage.removeItem(pendingKey);
@@ -169,7 +171,7 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
     <div className="max-w-6xl mx-auto px-5 sm:px-10 py-12 sm:py-20">
       <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-rg-line pb-6"><p className="font-mono text-xs uppercase tracking-wider text-rg-accent mb-0">01 Choose · 02 Vehicle · 03 Situation · 04 Contact</p><Link href="/#journeys" className="text-sm text-rg-ink-soft underline underline-offset-4">Explore all seven journeys</Link></div>
       {urgent && <div role="note" className="border-l-4 border-rg-accent bg-rg-ink text-white p-5 sm:p-6 mb-8"><strong>Urgent roadside or recovery request</strong><p className="mt-2 mb-0 text-sm text-white/80">If anyone is in immediate danger, contact local emergency services first. This form does not dispatch help automatically. You can also contact our team directly on WhatsApp.</p></div>}
-      {result === "received" ? <div role="status" className="border-t-4 border-rg-accent bg-white p-8 sm:p-12 max-w-2xl shadow-lg"><h2 className="font-display text-3xl mb-3">Booking request received</h2><p>Your request was saved under reference <strong>{reference}</strong>. Our team will review it and contact you. This is not an accepted appointment, work authorisation or payment confirmation.</p><Link className="text-rg-accent underline" href="/track">How to get a job update</Link></div> :
+      {result === "received" ? <div role="status" className="border-t-4 border-rg-accent bg-white p-8 sm:p-12 max-w-2xl shadow-lg"><h2 className="font-display text-3xl mb-3">Booking request received</h2><p>Your request was saved under reference <strong>{reference}</strong>. Our team will review it and contact you. This is not an accepted appointment, work authorisation or payment confirmation.</p>{trackingToken && <div className="my-5 border border-rg-line p-4"><p className="font-semibold">Your private tracking code</p><p className="break-all font-mono text-sm select-all">{trackingToken}</p><p className="text-sm">Save this code with your reference to check for updates. Keep it private.</p></div>}<Link className="text-rg-accent underline" href="/track">How to get a job update</Link></div> :
       <form onSubmit={(event) => submit(event)} className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem] gap-8 items-start" noValidate={false}>
         <div className="bg-white border border-rg-line rounded-sm shadow-[0_18px_50px_-38px_rgba(15,36,43,.35)] p-5 sm:p-10 space-y-10">
           <section><div className="flex items-center gap-4 mb-6"><span className="w-10 h-10 bg-rg-ink text-white font-mono text-sm flex items-center justify-center">01</span><h2 className="font-display text-2xl m-0">Choose your request</h2></div><label className="flex flex-col gap-2 text-sm font-semibold">Service category *<select aria-label="Service category" className="w-full min-h-12 border border-rg-line bg-white px-4 py-3 font-normal" value={form.journey} onChange={(event) => update("journey", event.target.value as Journey)} disabled={locked}>{JOURNEYS.map((journey) => <option key={journey.id} value={journey.id}>{journey.title}</option>)}</select></label><p className="text-sm text-rg-ink-soft mt-3">{selected.detail}</p>
