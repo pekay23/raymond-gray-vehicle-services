@@ -1,0 +1,64 @@
+{
+  "name": "raymond-gray-vehicle-services-staging",
+  "main": ".cloudflare/output/v1/workers/default/bundle/index.js",
+  "base_dir": ".cloudflare/output/v1/workers/default/bundle",
+  "compatibility_date": "2026-12-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "no_bundle": true,
+  "find_additional_modules": true,
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": [
+        "**/*.js",
+        "**/*.mjs"
+      ],
+      "fallthrough": true
+    }
+  ],
+  "assets": {
+    "directory": ".cloudflare/output/v1/workers/default/assets",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": false
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "VEHICLE_BOOKINGS_STAGE",
+        "class_name": "VehicleBookingDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "vehicle-bookings-stage-v1",
+      "new_sqlite_classes": [
+        "VehicleBookingDO"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "binding": "VMMS_VEHICLE_SERVICES_API",
+      "service": "raymond-gray-vmms-api-staging",
+      "entrypoint": "VehicleServicesPrivate"
+    }
+  ],
+  "vars": {
+    "VEHICLE_SERVICES_DIRECT_ENABLED": "false",
+    "VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY": "false",
+    "BOOKING_RETENTION_DAYS": "30",
+    "BOOKING_MAX_DELIVERIES": "8",
+    "BOOKING_MAX_TRACK_PER_MINUTE": "10",
+    "BOOKING_MAX_SOURCE_PER_MINUTE": "12"
+  }
+}
