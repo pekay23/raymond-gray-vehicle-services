@@ -229,6 +229,9 @@ export function LocationPicker({ value, onChange, required }: LocationPickerProp
         </button>
       </div>
 
+      {query.trim() && query.trim() !== value?.address && (
+        <button type="button" className="text-left text-sm font-semibold underline text-rg-accent" onClick={() => {onChange({address:query.trim(),latitude:0,longitude:0});setShowResults(false);}}>Use typed address (no map pin)</button>
+      )}
       {geoError && (
         <p className="text-xs text-rg-destructive font-medium">{geoError}</p>
       )}

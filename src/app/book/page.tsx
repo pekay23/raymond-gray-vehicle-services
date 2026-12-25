@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 
 export default async function BookingPage({ searchParams }: { searchParams: Promise<{ journey?: string }> }) {
   const { journey } = await searchParams;
-  return <BookingForm initialJourney={journey} onlineAvailable={process.env.BOOKING_CONTRACT_V2_ENABLED === "true"} />;
+  return <BookingForm initialJourney={journey} onlineAvailable={process.env.VEHICLE_SERVICES_DIRECT_ENABLED === "true"} />;
 }

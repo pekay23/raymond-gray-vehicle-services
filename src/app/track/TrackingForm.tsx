@@ -46,7 +46,7 @@ export function TrackingForm() {
 
   return <form onSubmit={submit} className="grid gap-5 max-w-lg">
     <label className="grid gap-2 text-sm font-semibold">Booking reference
-      <input value={reference} onChange={event => setReference(event.target.value)} required pattern="RGV-[0-9]{5,12}" placeholder="RGV-00000" autoComplete="off" className="min-h-12 border border-rg-line px-4 font-normal" />
+      <input value={reference} onChange={event => setReference(event.target.value)} required pattern="RGVS-[0-9]{5,12}" placeholder="RGVS-000000000000" autoComplete="off" className="min-h-12 border border-rg-line px-4 font-normal" />
     </label>
     <label className="grid gap-2 text-sm font-semibold">Private tracking code
       <input value={code} onChange={event => setCode(event.target.value)} required minLength={43} maxLength={43} autoComplete="off" spellCheck={false} className="min-h-12 border border-rg-line px-4 font-normal" />

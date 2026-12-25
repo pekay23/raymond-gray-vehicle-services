@@ -1,0 +1,37 @@
+name: Vehicle Direct VMMS Review
+
+on:
+  push:
+    branches: [codex/vehicle-direct-vmms-verified]
+
+permissions:
+  contents: read
+
+env:
+  VEHICLE_SERVICES_DIRECT_ENABLED: "false"
+  BOOKING_CONTRACT_V2_ENABLED: "false"
+  RG_CLOUDFLARE_PRODUCTION: "1"
+
+jobs:
+  verify-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Frozen dependency install
+        run: bun install --frozen-lockfile
+      - name: Local Workerd SQLite and synthetic VMMS transport
+        run: node tests/fixtures/run-direct-local.mjs
+      - name: Entitlement codec
+        run: bun test tests/direct-vehicle-service.test.mjs
+      - name: Typegen and typecheck
+        run: |
+          bunx --no-install next typegen
+          bunx --no-install tsc --noEmit --incremental false
+      - name: Lint changed implementation
+        run: bunx --no-install eslint src/lib/direct-vehicle-service.ts src/lib/direct-vehicle-booking-do.ts src/lib/booking-entitlement.ts src/app/book/BookingForm.tsx src/app/track/TrackingForm.tsx src/components/location/LocationPicker.tsx tests/fixtures/direct-local-worker.ts
+      - name: Disabled-feature Cloudflare build only
+        run: bun run build:vinext

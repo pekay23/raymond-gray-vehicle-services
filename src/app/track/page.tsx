@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function TrackPage() {
-  const onlineAvailable = process.env.BOOKING_CONTRACT_V2_ENABLED === "true";
+  const onlineAvailable = process.env.VEHICLE_SERVICES_DIRECT_ENABLED === "true";
   return (
     <main className="rg-public min-h-screen bg-rg-bg text-rg-ink">
       <section className="relative min-h-[420px] sm:min-h-[520px] flex items-end bg-rg-ink text-white" style={{ backgroundImage: "linear-gradient(90deg, rgba(12,31,40,.94), rgba(12,31,40,.56)), url('/images/redesign/webp/process-aerial.webp')", backgroundPosition: "center", backgroundSize: "cover" }}>
