@@ -6,7 +6,7 @@ const cspHeader = [
   "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'",
   "img-src 'self' data: https: blob:",
   "font-src 'self' https://fonts.gstatic.com",
-  "connect-src 'self' https://www.raymond-gray.org",
+  "connect-src 'self' https://www.raymond-gray.org https://photon.komoot.io",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
       {
         key: "Permissions-Policy",
         value:
-          "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+          "camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()",
       },
     ];
 

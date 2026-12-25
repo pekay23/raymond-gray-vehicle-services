@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { JOURNEYS } from "@/lib/journeys";
+import { LocationPicker, type LocationData } from "@/components/location/LocationPicker";
 
 type Journey = typeof JOURNEYS[number]["id"];
 type Result = "idle" | "submitting" | "received" | "unknown" | "invalid" | "unavailable" | "enquiry";
@@ -48,6 +49,7 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
   const [result, setResult] = useState<Result>("idle");
   const [reference, setReference] = useState("");
   const [trackingToken, setTrackingToken] = useState("");
+  const [locationData, setLocationData] = useState<LocationData | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const formLoadedAt = useRef(Date.now());
@@ -88,6 +90,13 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
     if (locked) return;
     setForm((current) => ({ ...current, [key]: value }));
     if (result === "invalid") { setResult("idle"); setError(""); }
+  }
+
+  function updateLocation(location: LocationData) {
+    setLocationData(location.latitude || location.longitude ? location : null);
+    update("location", location.address || (location.latitude || location.longitude
+      ? `https://www.google.com/maps?q=${location.latitude.toFixed(6)},${location.longitude.toFixed(6)}`
+      : ""));
   }
 
   const needsLocation = form.attendance === "on_site" || urgent;
@@ -164,7 +173,7 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
         <span className="font-mono text-xs uppercase tracking-[.22em] text-white/80">Vehicle Services / Your request</span>
         <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mt-5">
           <div><h1 className="font-display text-5xl sm:text-7xl max-w-3xl leading-[1.02] mb-5 text-white!">How can we <em className="text-white/90!">help?</em></h1><p className="text-base sm:text-lg text-white/80 max-w-2xl mb-0">Choose the right service, tell us what happened, and leave your contact details. Our team reviews every request before confirming attendance or work.</p></div>
-          <div className={`shrink-0 w-fit px-5 py-3 border font-mono text-xs uppercase tracking-wider ${urgent ? "border-rg-accent bg-rg-accent text-rg-ink" : "border-white/40 bg-white/10 text-white"}`}>{urgent ? "Priority enquiry" : "Planned enquiry"} <span className="mx-2 opacity-50">/</span> {selected.title}</div>
+        <div className={`shrink-0 w-fit px-5 py-3 border font-mono text-xs uppercase tracking-wider ${urgent ? "border-white bg-white text-rg-ink" : "border-white/40 bg-white/10 text-white"}`}>{urgent ? "Priority enquiry" : "Planned enquiry"} <span className="mx-2 opacity-50">/</span> {selected.title}</div>
         </div>
       </div>
     </section>
@@ -179,7 +188,7 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
             {form.journey === "assessment" && <p className="mt-4 text-sm text-rg-ink-soft">This is a technical assessment enquiry. We cannot confirm insurer acceptance, claims outcome or total-loss status.</p>}
           </section>
           <section className="border-t border-rg-line pt-9"><div className="flex items-center gap-4 mb-6"><span className="w-10 h-10 bg-rg-ink text-white font-mono text-sm flex items-center justify-center">02</span><h2 className="font-display text-2xl m-0">Vehicle details</h2></div><div className="grid grid-cols-1 sm:grid-cols-2 gap-5">{field("Make", "vehicleMake", {required:true})}{field("Model", "vehicleModel", {required:true})}{field("Registration", "regNumber", {required:true})}{field("Year", "vehicleYear", {type:"number"})}{field("VIN", "vin")}{field("Mileage", "mileage", {type:"number"})}{select("Powertrain", "powertrain", [["ICE","Petrol or diesel"],["BEV","Battery electric"],["HEV","Hybrid"],["PHEV","Plug-in hybrid"],["EREV","Range-extended electric"],["other","Other / unsure"]])}</div></section>
-          <section className="border-t border-rg-line pt-9"><div className="flex items-center gap-4 mb-6"><span className="w-10 h-10 bg-rg-ink text-white font-mono text-sm flex items-center justify-center">03</span><h2 className="font-display text-2xl m-0">Visit and situation</h2></div><div className="grid grid-cols-1 sm:grid-cols-2 gap-5">{select("Attendance setting", "attendance", [["on_site","At vehicle location"],["workshop","Workshop or agreed facility — subject to confirmation"]])}{needsLocation && field("Vehicle location", "location", {required:true})}{select("Can the vehicle be driven?", "mobility", [["drivable","Yes"],["limited","Only a short distance"],["immobilised","No"],["unknown","Unsure"]], urgent)}{field("Preferred date", "preferredDate", {type:"date"})}{field("Preferred time", "preferredTime", {type:"time"})}</div>
+          <section className="border-t border-rg-line pt-9"><div className="flex items-center gap-4 mb-6"><span className="w-10 h-10 bg-rg-ink text-white font-mono text-sm flex items-center justify-center">03</span><h2 className="font-display text-2xl m-0">Visit and situation</h2></div><div className="grid grid-cols-1 sm:grid-cols-2 gap-5">{select("Attendance setting", "attendance", [["on_site","At vehicle location"],["workshop","Workshop or agreed facility — subject to confirmation"]])}<div className="sm:col-span-2"><LocationPicker value={locationData} onChange={updateLocation} required={needsLocation} /></div>{select("Can the vehicle be driven?", "mobility", [["drivable","Yes"],["limited","Only a short distance"],["immobilised","No"],["unknown","Unsure"]], urgent)}{field("Preferred date", "preferredDate", {type:"date"})}{field("Preferred time", "preferredTime", {type:"time"})}</div>
             {urgent && <div className="mt-5">{select("Safety at the current location", "safetyConcerns", [["safe","Everyone is in a safe place"],["unsafe","People or vehicle are in an unsafe position"],["unknown","Unsure"]], true)}</div>}
             {(form.journey === "roadside" || form.journey === "recovery" || form.journey === "assessment") && <div className="mt-5">{field("Incident type or what happened", "incidentType")}</div>}
             {(form.journey === "roadside" || form.journey === "recovery" || form.journey === "assessment") && <label className="flex items-start gap-3 mt-5 text-sm"><input type="checkbox" className="mt-1" checked={form.requestedRecovery} onChange={(event) => update("requestedRecovery", event.target.checked)} disabled={locked} />Recovery may be needed</label>}
@@ -197,7 +206,7 @@ export function BookingForm({ initialJourney, onlineAvailable }: { initialJourne
           {locked && <p className="text-xs text-rg-ink-soft">Request ID: <code>{pending?.clientRequestId}</code>. Keep this ID when contacting us. We will verify whether the original request was saved.</p>}
           <p className="text-sm text-rg-ink-soft">If the service is unavailable, email <a className="underline" href={`mailto:${email}`}>{email}</a>. For urgent help you may also contact us on WhatsApp. No request is confirmed until our team responds.</p>
         </div>
-        <aside className="bg-rg-ink text-white p-7 lg:sticky lg:top-28 border-t-4 border-rg-accent"><span className="font-mono text-xs uppercase tracking-widest text-white/80">Before you send</span><h2 className="font-display text-2xl text-white! mt-4 mb-4">Price and next steps</h2><p className="text-sm text-white/80">Quotation needed. We will confirm the applicable attendance charge and any additional work before requesting authorisation.</p><p className="text-sm text-white/80">Routine service packages, repairs, recovery and assessment work may have separate charges. Submitting this form does not create a paid or authorised job.</p><Link className="text-white/80 underline text-sm" href="/track">Already have a job? Request an update</Link></aside>
+        <aside className="bg-rg-ink text-white p-7 lg:sticky lg:top-28 border-t-4 border-rg-accent"><span className="font-mono text-xs uppercase tracking-widest text-white/80">Before you send</span><h2 className="font-display text-2xl text-white! mt-4 mb-4">Price and next steps</h2><p className="text-sm text-white/80">Quotation needed. We will confirm the applicable attendance charge and any additional work before requesting authorisation.</p><p className="text-sm text-white/80">Routine service packages, repairs, recovery and assessment work may have separate charges. Submitting this form does not create a paid or authorised job.</p><Link className="inline-flex mt-4 border border-white/70 px-4 py-3 text-white font-semibold underline underline-offset-4 text-sm hover:bg-white hover:text-rg-ink" href="/track">Request an update for an existing job</Link></aside>
       </form>}
     </div>
   </main>;

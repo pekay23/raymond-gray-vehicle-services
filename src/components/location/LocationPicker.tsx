@@ -91,9 +91,14 @@ export function LocationPicker({ value, onChange, required }: LocationPickerProp
 
   const handleMapPositionChange = useCallback(
     async (lat: number, lng: number) => {
+      const fallback = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      onChange({ address: fallback, latitude: lat, longitude: lng });
+      setQuery(fallback);
       const address = await reverseGeocode(lat, lng);
-      onChange({ address, latitude: lat, longitude: lng });
-      setQuery(address);
+      if (address && address !== fallback) {
+        onChange({ address, latitude: lat, longitude: lng });
+        setQuery(address);
+      }
     },
     [onChange, reverseGeocode]
   );
@@ -105,31 +110,44 @@ export function LocationPicker({ value, onChange, required }: LocationPickerProp
     }
     setIsLocating(true);
     setGeoError("");
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        const address = await reverseGeocode(latitude, longitude);
+    const applyPosition = async (pos: GeolocationPosition) => {
+      const { latitude, longitude } = pos.coords;
+      const fallback = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+      onChange({ address: fallback, latitude, longitude });
+      setQuery(fallback);
+      const address = await reverseGeocode(latitude, longitude);
+      if (address && address !== fallback) {
         onChange({ address, latitude, longitude });
         setQuery(address);
+      }
+      setIsLocating(false);
+    };
+    const requestHighAccuracy = () => navigator.geolocation.getCurrentPosition(
+      applyPosition,
+      () => {
         setIsLocating(false);
+        setGeoError("Your browser could not provide a location. Tap the map, search for an address, or paste a Google Maps pin instead.");
       },
+      { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 },
+    );
+    navigator.geolocation.getCurrentPosition(
+      applyPosition,
       (err) => {
-        setIsLocating(false);
+        if (err.code === err.TIMEOUT) { requestHighAccuracy(); return; }
         switch (err.code) {
           case err.PERMISSION_DENIED:
+            setIsLocating(false);
             setGeoError("Location permission denied. Please allow access in your browser settings.");
             break;
           case err.POSITION_UNAVAILABLE:
-            setGeoError("Location unavailable. Please try again.");
-            break;
-          case err.TIMEOUT:
-            setGeoError("Location request timed out. Please try again.");
+            requestHighAccuracy();
             break;
           default:
+            setIsLocating(false);
             setGeoError("Could not get your location. Please try again.");
         }
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
     );
   }, [onChange, reverseGeocode]);
 
