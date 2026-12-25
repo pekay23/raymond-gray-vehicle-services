@@ -52,9 +52,12 @@ jobs:
         with:
           name: vehicle-services-cloudflare
           path: vehicle-services-cloudflare
+      - name: Preserve existing custom domain route
+        working-directory: vehicle-services-cloudflare
+        run: jq 'del(.routes)' wrangler.json > wrangler.deploy.json
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: vehicle-services-cloudflare
-          command: deploy --config wrangler.json --keep-vars
+          command: deploy --config wrangler.deploy.json --keep-vars
