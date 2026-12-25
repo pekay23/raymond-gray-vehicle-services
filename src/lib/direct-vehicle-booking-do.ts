@@ -1,13 +1,13 @@
 import type { DurableObjectState, DurableObjectNamespace } from "@cloudflare/workers-types";
-import type { BookingRecord, DurableBookingStore } from "./direct-vehicle-service";
+import { isBookingOutcome, type BookingRecord, type DurableBookingStore } from "./direct-vehicle-service";
 type Config={BOOKING_RETENTION_DAYS?:string; BOOKING_MAX_DELIVERIES?:string; BOOKING_MAX_TRACK_PER_MINUTE?:string; BOOKING_MAX_SOURCE_PER_MINUTE?:string};
 const limit=(input:string|undefined,fallback:number,min:number,max:number)=>{
   if(input===undefined)return fallback;
   if(!/^\d+$/.test(input))throw Error("Invalid limit configuration");
   const n=Number(input);if(!Number.isSafeInteger(n)||n<min||n>max)throw Error("Invalid limit configuration");return n;
 };
-type Row={id:string; token_hash:string; payload:string; delivery_id:string; reference:string|null; status:string; created:number; expires:number; attempts:number; track_start:number; track_count:number};
-const toRecord=(r:Row):BookingRecord=>({bookingId:r.id,tokenHash:r.token_hash,payload:r.payload,deliveryId:r.delivery_id,...(r.reference?{reference:r.reference}:{})});
+type Row={id:string; token_hash:string; payload:string; delivery_id:string; reference:string|null; outcome:string|null; status:string; created:number; expires:number; attempts:number; track_start:number; track_count:number};
+const toRecord=(r:Row):BookingRecord=>({bookingId:r.id,tokenHash:r.token_hash,payload:r.payload,deliveryId:r.delivery_id,...(r.reference?{reference:r.reference}:{}),...(isBookingOutcome(r.outcome)?{outcome:r.outcome}:{})});
 const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{"Cache-Control":"no-store"}});
 const hashOkay=(s:unknown):s is string=>typeof s==="string"&&/^[0-9a-f]{64}$/.test(s);
 const uuid=(s:unknown):s is string=>typeof s==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s);
@@ -16,7 +16,7 @@ export class VehicleBookingDO {
   private readonly days:number;private readonly maxDeliveries:number;private readonly maxTrack:number;private readonly maxSource:number;
   constructor(private state:DurableObjectState,env:Config,private now:()=>number=Date.now){
     this.days=limit(env.BOOKING_RETENTION_DAYS,30,1,90);this.maxDeliveries=limit(env.BOOKING_MAX_DELIVERIES,8,1,20);this.maxTrack=limit(env.BOOKING_MAX_TRACK_PER_MINUTE,10,1,60);this.maxSource=limit(env.BOOKING_MAX_SOURCE_PER_MINUTE,12,1,60);
-    state.storage.sql.exec("CREATE TABLE IF NOT EXISTS booking(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,payload TEXT NOT NULL,delivery_id TEXT NOT NULL,reference TEXT,status TEXT NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL,attempts INTEGER NOT NULL,track_start INTEGER NOT NULL,track_count INTEGER NOT NULL)");
+    state.storage.sql.exec("CREATE TABLE IF NOT EXISTS booking(id TEXT PRIMARY KEY,token_hash TEXT NOT NULL,payload TEXT NOT NULL,delivery_id TEXT NOT NULL,reference TEXT,outcome TEXT,status TEXT NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL,attempts INTEGER NOT NULL,track_start INTEGER NOT NULL,track_count INTEGER NOT NULL)");
     state.storage.sql.exec("CREATE TABLE IF NOT EXISTS source_limit(id INTEGER PRIMARY KEY CHECK(id=1),window_start INTEGER NOT NULL,count INTEGER NOT NULL)");
   }
   async fetch(request:Request):Promise<Response>{
@@ -41,14 +41,14 @@ export class VehicleBookingDO {
         if(row&&row.expires<=now){
           // Expired requests cannot be automatically reassigned. Erase sensitive facts,
           // leave a bounded tombstone through a separate retention window.
-          if(row.status!=="expired"){sql.exec("UPDATE booking SET payload='',reference=NULL,status='expired',expires=? WHERE id=?",now+this.days*86400000,id);row={...row,payload:"",reference:null,status:"expired",expires:now+this.days*86400000}}
+          if(row.status!=="expired"){sql.exec("UPDATE booking SET payload='',reference=NULL,outcome=NULL,status='expired',expires=? WHERE id=?",now+this.days*86400000,id);row={...row,payload:"",reference:null,outcome:null,status:"expired",expires:now+this.days*86400000}}
           return {status:409,value:null,alarm:row.expires};
         }
         if(action==="/reserve"){
           if(typeof input.payload!=="string"||input.payload.length>12000||!uuid(input.deliveryId))return {status:400,value:null};
           if(!row){
             const expires=now+this.days*86400000;
-            sql.exec("INSERT INTO booking VALUES(?,?,?,?,NULL,'pending',?,?,1,?,0)",id,hash,input.payload,input.deliveryId,now,expires,now);
+            sql.exec("INSERT INTO booking VALUES(?,?,?,?,NULL,NULL,'pending',?,?,1,?,0)",id,hash,input.payload,input.deliveryId,now,expires,now);
             return {status:200,value:{bookingId:id,tokenHash:hash,payload:input.payload,deliveryId:input.deliveryId},alarm:expires};
           }
           if(row.token_hash!==hash||row.payload!==input.payload||row.status==="conflict"||row.status==="expired")return {status:409,value:null};
@@ -59,8 +59,8 @@ export class VehicleBookingDO {
         }
         if(!row||row.token_hash!==hash||row.status==="expired")return {status:403,value:null};
         if(action==="/complete"){
-          if(typeof input.reference!=="string"||!/^RGVS-[0-9]{12}$/.test(input.reference)||row.status==="conflict"||(row.reference&&row.reference!==input.reference))return {status:409,value:false};
-          sql.exec("UPDATE booking SET status='confirmed',reference=? WHERE id=?",input.reference,id);return {status:200,value:true};
+          if(typeof input.reference!=="string"||!/^RGVS-[0-9]{12}$/.test(input.reference)||!isBookingOutcome(input.outcome)||row.status==="conflict"||(row.reference&&(row.reference!==input.reference||row.outcome!==input.outcome)))return {status:409,value:false};
+          sql.exec("UPDATE booking SET status='confirmed',reference=?,outcome=? WHERE id=?",input.reference,input.outcome,id);return {status:200,value:true};
         }
         if(action==="/conflict"){
           if(row.status==="pending")sql.exec("UPDATE booking SET status='conflict' WHERE id=?",id);
@@ -84,7 +84,7 @@ export class VehicleBookingDO {
     const next=this.state.storage.transactionSync(()=>{
       sql.exec("DELETE FROM source_limit WHERE window_start<=?",now-120000);
       sql.exec("DELETE FROM booking WHERE status='expired' AND expires<=?",now);
-      sql.exec("UPDATE booking SET payload='',reference=NULL,status='expired',expires=? WHERE status!='expired' AND expires<=?",now+this.days*86400000,now);
+      sql.exec("UPDATE booking SET payload='',reference=NULL,outcome=NULL,status='expired',expires=? WHERE status!='expired' AND expires<=?",now+this.days*86400000,now);
       const r=sql.exec<{expiry:number|null}>("SELECT MIN(expires) AS expiry FROM booking").toArray()[0];return r?.expiry;
     });
     if(next)await this.state.storage.setAlarm(next);
@@ -99,7 +99,7 @@ export function bookingStore(namespace:DurableObjectNamespace):DurableBookingSto
   }
   return {
     reserve:r=>call(r.bookingId,"reserve",r) as Promise<BookingRecord|null>,
-    complete:async(bookingId,tokenHash,reference)=>await call(bookingId,"complete",{bookingId,tokenHash,reference})===true,
+    complete:async(bookingId,tokenHash,reference,outcome)=>await call(bookingId,"complete",{bookingId,tokenHash,reference,outcome})===true,
     readByTokenHash:(bookingId,tokenHash)=>call(bookingId,"track",{bookingId,tokenHash}) as Promise<BookingRecord|null>,
     conflict:async(bookingId,tokenHash)=>{await call(bookingId,"conflict",{bookingId,tokenHash})},
   };

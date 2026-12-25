@@ -10,11 +10,13 @@ const refPattern = /^RGVS-[0-9]{5,12}$/;
 const newRefPattern = /^RGVS-[0-9]{12}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 type Binding = { fetch(request: Request): Promise<Response> };
-export type BookingRecord = { bookingId: string; tokenHash: string; payload: string; deliveryId: string; reference?: string };
+export type BookingOutcome = "created" | "already-applied" | "needs-review";
+export const isBookingOutcome = (value:unknown):value is BookingOutcome => value==="created"||value==="already-applied"||value==="needs-review";
+export type BookingRecord = { bookingId: string; tokenHash: string; payload: string; deliveryId: string; reference?: string; outcome?: BookingOutcome };
 /** Must atomically persist exact payload + token hash before delivery. No in-memory production store. */
 export interface DurableBookingStore {
   reserve(record: BookingRecord): Promise<BookingRecord | null>;
-  complete(bookingId: string, tokenHash: string, reference: string): Promise<boolean>;
+  complete(bookingId: string, tokenHash: string, reference: string, outcome:BookingOutcome): Promise<boolean>;
   readByTokenHash(bookingId:string, tokenHash: string): Promise<BookingRecord | null>;
   conflict?(bookingId:string,tokenHash:string):Promise<void>;
 }
@@ -103,13 +105,13 @@ export async function directVehicleFacade(request:Request,env:DirectEnvironment)
   try{
     const record=await env.store.reserve({bookingId:mapped.bookingId,tokenHash,payload,deliveryId:crypto.randomUUID()});
     if(!record||record.bookingId!==mapped.bookingId||record.payload!==payload||record.tokenHash!==tokenHash)return response(409,{outcome:"conflict",error:"This request needs review."});
-    if(record.reference)return response(200,{persisted:true,bookingReference:record.reference});
+    if(record.reference)return newRefPattern.test(record.reference)&&isBookingOutcome(record.outcome)?response(200,{persisted:true,bookingReference:record.reference,reviewRequired:record.outcome==="needs-review"}):unknown();
     const result=await transfer(env,paths.intake,record.payload,record.deliveryId);
     if(result.status===409){await env.store.conflict?.(record.bookingId,tokenHash);return response(409,{outcome:"conflict",error:"This request needs review."});}
-    if(!result.ok)return unknown();
+    if(result.status!==200&&result.status!==201)return unknown();
     const value=await result.json() as {bookingReference?:unknown;outcome?:unknown;revision?:unknown};
-    if(typeof value.bookingReference!=="string"||!newRefPattern.test(value.bookingReference)||value.revision!==1||!["created","already-applied"].includes(String(value.outcome)))return unknown();
-    if(!await env.store.complete(record.bookingId,tokenHash,value.bookingReference))return unknown();
-    return response(200,{persisted:true,bookingReference:value.bookingReference});
+    if(typeof value.bookingReference!=="string"||!newRefPattern.test(value.bookingReference)||value.revision!==1||!isBookingOutcome(value.outcome)||result.status!==(value.outcome==="created"?201:200))return unknown();
+    if(!await env.store.complete(record.bookingId,tokenHash,value.bookingReference,value.outcome))return unknown();
+    return response(200,{persisted:true,bookingReference:value.bookingReference,reviewRequired:value.outcome==="needs-review"});
   }catch(error){return error instanceof Error&&error.message==="rate"?response(429,{error:"Please try again later."}):unknown()}
 }
