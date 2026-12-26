@@ -12,7 +12,12 @@ const cspHeader = [
   "form-action 'self'",
 ].join("; ");
 
+// Review-only code update against the byte-identical already deployed stage asset bundle.
+// Never pin the production/default build identity. The review artifact gate must verify every path and byte.
+const stageAssetParity=process.env.RG_VEHICLE_STAGE_ASSET_PARITY_REVIEW==="1";
+if(stageAssetParity&&(process.env.RG_VEHICLE_DIRECT_STAGE_CANDIDATE!=="1"||process.env.RG_CLOUDFLARE_PRODUCTION==="1"))throw Error("Stage asset parity review cannot build production/default code");
 const nextConfig: NextConfig = {
+  ...(stageAssetParity?{generateBuildId:async()=>"5a1cd4ab-a535-4a9b-9d3e-4711dc255493"}:{}),
   allowedDevOrigins: ["192.168.8.202"],
   images: {
     formats: ["image/avif", "image/webp"],

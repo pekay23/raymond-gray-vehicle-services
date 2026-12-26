@@ -1,11 +1,12 @@
 name: Vehicle Direct Stage Review Only
 on:
   push:
-    branches: [codex/vehicle-stage-finite-fixture-review]
+    branches: [codex/vehicle-stage-asset-parity-review]
 permissions:
   contents: read
 env:
   RG_VEHICLE_DIRECT_STAGE_CANDIDATE: "1"
+  RG_VEHICLE_STAGE_ASSET_PARITY_REVIEW: "1"
   RG_CLOUDFLARE_PRODUCTION: "0"
   VEHICLE_SERVICES_DIRECT_ENABLED: "false"
   BOOKING_CONTRACT_V2_ENABLED: "false"
@@ -25,7 +26,14 @@ jobs:
       - run: node tests/fixtures/run-direct-local.mjs
       - run: bun tests/fixtures/run-stage-finite-local.mjs
       - run: bunx --no-install next typegen && bunx --no-install tsc --noEmit --incremental false
+      - name: Stage-only build identity guard
+        run: |
+          RG_CLOUDFLARE_PRODUCTION=0 RG_VEHICLE_DIRECT_STAGE_CANDIDATE=0 RG_VEHICLE_STAGE_ASSET_PARITY_REVIEW=0 bun -e 'const c=(await import("./next.config.ts")).default;if(c.generateBuildId)process.exit(1)'
+          bun -e 'const c=(await import("./next.config.ts")).default;if(await c.generateBuildId()!=="5a1cd4ab-a535-4a9b-9d3e-4711dc255493")process.exit(1)'
+          if RG_CLOUDFLARE_PRODUCTION=1 bun -e 'await import("./next.config.ts")' >/dev/null 2>&1; then exit 1; fi
       - run: bun run build:vinext
       - run: node scripts/prepare-stage-direct-review.mjs "$RUNNER_TEMP/vehicle-stage-direct-review"
+      - name: Exact old asset-path/byte parity and synthetic code-only metadata proof (no account credentials)
+        run: node scripts/verify-stage-asset-parity.mjs "$RUNNER_TEMP/vehicle-stage-direct-review"
       - name: Local bundle validation only; no credentials or upload
         run: bunx wrangler@4.176.2 versions upload --config "$RUNNER_TEMP/vehicle-stage-direct-review/wrangler.json" --dry-run
