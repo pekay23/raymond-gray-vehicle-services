@@ -38,14 +38,6 @@
       }
     ]
   },
-  "migrations": [
-    {
-      "tag": "vehicle-bookings-stage-v1",
-      "new_sqlite_classes": [
-        "VehicleBookingDO"
-      ]
-    }
-  ],
   "services": [
     {
       "binding": "VMMS_VEHICLE_SERVICES_API",
@@ -60,5 +52,17 @@
     "BOOKING_MAX_DELIVERIES": "8",
     "BOOKING_MAX_TRACK_PER_MINUTE": "10",
     "BOOKING_MAX_SOURCE_PER_MINUTE": "12"
+  },
+  "secrets": {
+    "required": [
+      "STAGING_ACCESS_TOKEN",
+      "VEHICLE_SERVICES_INTAKE_HMAC_SECRET",
+      "VEHICLE_SERVICES_INTAKE_KEY_ID",
+      "VEHICLE_STAGE_SMOKE_TOKEN",
+      "VEHICLE_STAGE_SMOKE_ISSUED_AT",
+      "VEHICLE_STAGE_SMOKE_EXPIRES_AT",
+      "VEHICLE_STAGE_FIXTURE_WRITE_TOKEN",
+      "VEHICLE_STAGE_FIXTURE_ALLOWLIST"
+    ]
   }
 }

@@ -12,9 +12,11 @@ assert.equal(config.name,"raymond-gray-vehicle-services-staging");
 assert.equal(config.preview_urls,false);assert.equal(config.workers_dev,true);assert.equal(config.routes,undefined);
 assert.deepEqual(config.services,[{binding:"VMMS_VEHICLE_SERVICES_API",service:"raymond-gray-vmms-api-staging",entrypoint:"VehicleServicesPrivate"}]);
 assert.deepEqual(config.durable_objects.bindings,[{name:"VEHICLE_BOOKINGS_STAGE",class_name:"VehicleBookingDO"}]);
-assert.deepEqual(config.migrations,[{tag:"vehicle-bookings-stage-v1",new_sqlite_classes:["VehicleBookingDO"]}]);
+assert.equal(config.migrations,undefined,"No repeat migration: existing namespace must be preserved");
+assert.deepEqual(config.secrets.required,["STAGING_ACCESS_TOKEN","VEHICLE_SERVICES_INTAKE_HMAC_SECRET","VEHICLE_SERVICES_INTAKE_KEY_ID","VEHICLE_STAGE_SMOKE_TOKEN","VEHICLE_STAGE_SMOKE_ISSUED_AT","VEHICLE_STAGE_SMOKE_EXPIRES_AT","VEHICLE_STAGE_FIXTURE_WRITE_TOKEN","VEHICLE_STAGE_FIXTURE_ALLOWLIST"]);
+
 assert.equal(config.vars.VEHICLE_SERVICES_DIRECT_ENABLED,"false");assert.equal(config.vars.VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY,"false");
 assert.equal(config.observability.enabled,false);assert.equal(config.assets.run_worker_first,true);
 config.main="bundle/index.js";config.base_dir="bundle";config.assets.directory="assets";config.vars.RG_GLOBAL_CSS_PATH="/_next/static/css/"+candidates[0];
 await mkdir(destination,{recursive:false});await cp(join(source,"bundle"),join(destination,"bundle"),{recursive:true});await cp(join(source,"assets"),join(destination,"assets"),{recursive:true});await writeFile(join(destination,"wrangler.json"),JSON.stringify(config,null,2)+"\n");
-console.log("Verified stage-only target, named API stage binding, first SQLite migration, disabled feature controls and actual CSS asset.");
+console.log("Verified stage-only target, named API stage binding, existing SQLite class without repeat migration, disabled feature controls and actual CSS asset.");

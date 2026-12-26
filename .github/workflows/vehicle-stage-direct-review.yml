@@ -1,7 +1,7 @@
 name: Vehicle Direct Stage Review Only
 on:
   push:
-    branches: [codex/vehicle-stage-direct-review]
+    branches: [codex/vehicle-stage-finite-fixture-review]
 permissions:
   contents: read
 env:
@@ -23,8 +23,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test tests/stage-direct-gate.test.mjs tests/direct-vehicle-service.test.mjs
       - run: node tests/fixtures/run-direct-local.mjs
+      - run: bun tests/fixtures/run-stage-finite-local.mjs
       - run: bunx --no-install next typegen && bunx --no-install tsc --noEmit --incremental false
       - run: bun run build:vinext
       - run: node scripts/prepare-stage-direct-review.mjs "$RUNNER_TEMP/vehicle-stage-direct-review"
       - name: Local bundle validation only; no credentials or upload
-        run: bunx wrangler@4.176.2 deploy --config "$RUNNER_TEMP/vehicle-stage-direct-review/wrangler.json" --dry-run
+        run: bunx wrangler@4.176.2 versions upload --config "$RUNNER_TEMP/vehicle-stage-direct-review/wrangler.json" --dry-run

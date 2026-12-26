@@ -2,7 +2,9 @@
 import type { DurableObjectNamespace } from "@cloudflare/workers-types";
 import { bookingStore,sourceLimiter } from "./direct-vehicle-booking-do";
 import { directVehicleFacade } from "./direct-vehicle-service";
-export type StageDirectEnv={
+import {authorizedSmoke,stageOrigin,smokeHeader,type SmokeEnv} from "./staging-smoke-gate";
+import {authorizeVehicleFixture,writeHeader,type VehicleFixtureEnv} from "./stage-fixture-write-policy";
+export type StageDirectEnv=SmokeEnv&VehicleFixtureEnv&{
  STAGING_ACCESS_TOKEN?:string;
  VEHICLE_SERVICES_DIRECT_ENABLED?:string;
  VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY?:string;
@@ -13,7 +15,6 @@ export type StageDirectEnv={
  RG_GLOBAL_CSS_PATH?:string;
  ASSETS:{fetch(request:Request):Promise<Response>};
 };
-const stageOrigin="https://raymond-gray-vehicle-services-staging.mazisiparkes.workers.dev";
 function protect(response:Response){
  const headers=new Headers(response.headers);
  headers.set("cache-control","private, no-store");
@@ -33,19 +34,28 @@ async function authorized(request:Request,env:StageDirectEnv){
 }
 export async function stageDirectGate(request:Request,env:StageDirectEnv,servePage:(request:Request)=>Promise<Response>){
  const url=new URL(request.url);
- if(url.origin!==stageOrigin||!await authorized(request,env))return denied();
+ if(url.origin!==stageOrigin)return denied();
+ const ownerAuthorized=await authorized(request,env);
+ const api=url.pathname==="/api/booking"||url.pathname==="/api/booking/track";
+ if(!api&&!ownerAuthorized&&!await authorizedSmoke(request,env))return denied();
  const headers=new Headers(request.headers);
  headers.delete("x-rg-staging-token");
- const clean=new Request(request,{headers});
+ headers.delete(smokeHeader);
+ headers.delete(writeHeader);
+ const clean=api?undefined:new Request(request,{headers});
  if(url.pathname==="/api/booking"||url.pathname==="/api/booking/track"){
+   // Temporary smoke credential never authorizes API calls; owner remains separate.
+   if(request.method!=="POST"||url.search)return ownerAuthorized?denied(405):denied();
    // Closed until BOTH stage-only controls have been explicitly approved.
-   if(request.method!=="POST"||url.search)return denied(405);
-   if(env.VEHICLE_SERVICES_DIRECT_ENABLED!=="true"||env.VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY!=="true")return denied(503);
+
+   if(env.VEHICLE_SERVICES_DIRECT_ENABLED!=="true"||env.VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY!=="true")return ownerAuthorized?denied(503):denied();
+   const accepted=await authorizeVehicleFixture(request,env);
+   if(!accepted)return denied();
    if(!env.VEHICLE_BOOKINGS_STAGE||!env.VMMS_VEHICLE_SERVICES_API||!env.VEHICLE_SERVICES_INTAKE_KEY_ID||!env.VEHICLE_SERVICES_INTAKE_HMAC_SECRET)return denied(503);
-   const result=await directVehicleFacade(clean,{enabled:true,store:bookingStore(env.VEHICLE_BOOKINGS_STAGE),allowRequest:sourceLimiter(env.VEHICLE_BOOKINGS_STAGE),VMMS_VEHICLE_SERVICES_API:env.VMMS_VEHICLE_SERVICES_API,keyId:env.VEHICLE_SERVICES_INTAKE_KEY_ID,secret:env.VEHICLE_SERVICES_INTAKE_HMAC_SECRET});
+   const result=await directVehicleFacade(accepted,{enabled:true,store:bookingStore(env.VEHICLE_BOOKINGS_STAGE),allowRequest:sourceLimiter(env.VEHICLE_BOOKINGS_STAGE),VMMS_VEHICLE_SERVICES_API:env.VMMS_VEHICLE_SERVICES_API,keyId:env.VEHICLE_SERVICES_INTAKE_KEY_ID,secret:env.VEHICLE_SERVICES_INTAKE_HMAC_SECRET});
    return protect(result);
  }
  // No legacy application APIs or arbitrary writes even when the stage token is valid.
  if(!["GET","HEAD"].includes(request.method)||url.pathname==="/api"||url.pathname.startsWith("/api/"))return denied(405);
- return protect(await servePage(clean));
+ return protect(await servePage(clean!));
 }

@@ -19,7 +19,7 @@ test("stage header and origin gate before any page/asset/api; disabled direct ro
   expect((await stageDirectGate(req(path,"POST"),env,page)).status).toBe(503);
   expect((await stageDirectGate(req(path,"POST"),{...env,VEHICLE_SERVICES_DIRECT_ENABLED:"true"},page)).status).toBe(503);
   expect((await stageDirectGate(req(path,"POST"),{...env,VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY:"true"},page)).status).toBe(503);
-  expect((await stageDirectGate(req(path,"POST"),{...env,VEHICLE_SERVICES_DIRECT_ENABLED:"true",VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY:"true"},page)).status).toBe(503);
+  expect((await stageDirectGate(req(path,"POST"),{...env,VEHICLE_SERVICES_DIRECT_ENABLED:"true",VEHICLE_SERVICES_STAGE_SYNTHETIC_ONLY:"true"},page)).status).toBe(404);
   expect((await stageDirectGate(req(path+"?x=1","POST"),env,page)).status).toBe(405);
   expect((await stageDirectGate(req(path),env,page)).status).toBe(405);
  }
