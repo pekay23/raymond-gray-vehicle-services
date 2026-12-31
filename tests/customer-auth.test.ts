@@ -227,3 +227,51 @@ test("back-channel endpoint revokes only a verified provider session", async () 
   assert.equal((await customerAuthHandler(logout("verified"), "backchannel", deps)).status, 200);
   sql.close();
 });
+
+import { stagingCatchment, STAGING_REQUEST_ID, STAGING_KEY_ID, STAGING_VMMS_ORIGIN } from "../src/lib/customer/staging-catchment";
+test("staging adapter requires isolated bindings and limits synthetic identity and destination", async () => {
+  const { db, sql } = database();
+  const store = new CustomerStore(db), token = randomToken();
+  assert(await store.createSession(CUSTOMER_ISSUER, "sub1", token, "sid-stage"));
+  const stage = "https://raymond-gray-vehicle-services-staging.example.workers.dev";
+  const externalRequestId = STAGING_REQUEST_ID, deliveryId = crypto.randomUUID();
+  const call = () => new Request(stage + "/api/catchment-v2/tracking", { method: "POST",
+    headers: { origin: stage, "content-type": "application/json", cookie: SESSION_COOKIE + "=" + token },
+    body: JSON.stringify({ externalRequestId, deliveryId }) });
+  let calls = 0;
+  const env = { STAGING_CATCHMENT_SYNTHETIC_ENABLED: "true", STAGING_CATCHMENT_ORIGIN: stage,
+    STAGING_CATCHMENT_KEY_ID: STAGING_KEY_ID, STAGING_CATCHMENT_HMAC_SECRET: "s".repeat(32),
+    STAGING_CUSTOMER_DB: db, STAGING_VMMS: { async fetch(request: Request) {
+      calls++;
+      assert.equal(new URL(request.url).origin, STAGING_VMMS_ORIGIN);
+      assert(request.headers.get("x-vehicle-services-signature"));
+      return Response.json({ contractVersion: 2, externalRequestId, requestId: externalRequestId,
+        state: "manual-review", eligibility: "manual-review", quote: null });
+    } } };
+  assert.equal((await stagingCatchment(call(), "tracking", { ...env, STAGING_CATCHMENT_SYNTHETIC_ENABLED: "false" })).status, 503);
+  assert.equal((await stagingCatchment(call(), "tracking", { ...env, STAGING_CATCHMENT_ORIGIN: origin })).status, 503);
+  assert.equal((await stagingCatchment(call(), "tracking", env)).status, 403);
+  assert.equal(calls, 0);
+  sql.query("INSERT INTO customer_links VALUES(?,?,?,?,?,1,1)").run("stage", CUSTOMER_ISSUER, "stage-sub", "rg-catchment-pilot-customer-20261231", "synthetic-evidence");
+  sql.query("INSERT INTO customer_vehicle_links VALUES(?,?,?,1)").run("stage", "rg-catchment-pilot-vehicle-20261231", "synthetic-evidence");
+  const stageToken = randomToken();
+  assert(await store.createSession(CUSTOMER_ISSUER, "stage-sub", stageToken, "sid-stage-2"));
+  sql.exec(readFileSync("migrations/staging/0001_synthetic_budget.sql", "utf8"));
+  const now = Math.floor(Date.now() / 1000);
+  sql.query("INSERT INTO staging_catchment_budget VALUES(?,?,?,0)").run("catchment-synthetic-v2", now - 1, now + 300);
+  const request = call(); request.headers.set("cookie", SESSION_COOKIE + "=" + stageToken);
+  assert.equal((await stagingCatchment(request, "tracking", env)).status, 200);
+  assert.equal(calls, 1);
+  const outside = new Request(stage + "/api/catchment-v2/tracking", { method: "POST",
+    headers: { origin: stage, "content-type": "application/json", cookie: SESSION_COOKIE + "=" + stageToken },
+    body: JSON.stringify({ externalRequestId: crypto.randomUUID(), deliveryId }) });
+  assert.equal((await stagingCatchment(outside, "tracking", env)).status, 503);
+  assert.equal(calls, 1);
+  const scoped = () => { const r = call(); r.headers.set("cookie", SESSION_COOKIE + "=" + stageToken); return r; };
+  for (let i = 1; i < 20; i++) assert.equal((await stagingCatchment(scoped(), "tracking", env)).status, 200);
+  assert.equal((await stagingCatchment(scoped(), "tracking", env)).status, 502);
+  assert.equal(calls, 20);
+  assert.throws(() => sql.query("UPDATE staging_catchment_budget SET used=0").run());
+  assert.throws(() => sql.query("DELETE FROM staging_catchment_budget").run());
+  sql.close();
+});

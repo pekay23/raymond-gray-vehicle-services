@@ -1,7 +1,8 @@
 import handler from "vinext/server/fetch-handler";
+import { stagingCatchment, type StagingCatchmentEnv } from "./src/lib/customer/staging-catchment";
 type ExecutionContext = Parameters<typeof handler.fetch>[2];
 
-type StagingEnv = { STAGING_ACCESS_TOKEN?: string; ASSETS: { fetch(request: Request): Promise<Response> } };
+type StagingEnv = StagingCatchmentEnv & { STAGING_ACCESS_TOKEN?: string; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 function denied(status = 404): Response {
   return new Response(null, {status, headers: {"cache-control":"no-store", "x-robots-tag":"noindex, nofollow"}});
@@ -23,7 +24,9 @@ const stagingWorker = {
   async fetch(request: Request, env: StagingEnv, ctx: ExecutionContext): Promise<Response> {
     if (!(await authorized(request, env))) return denied();
     const path = new URL(request.url).pathname;
-    // Hosted staging must never submit or read from the real application APIs.
+    const match = /^\/api\/catchment-v2\/(submission|tracking|approval|zone|invoice)$/.exec(path);
+    if (match && request.method === "POST") return stagingCatchment(request, match[1], env);
+    // Other staging APIs and writes remain blocked.
     if (!["GET","HEAD"].includes(request.method) || path === "/api" || path.startsWith("/api/")) return denied(405);
     const res = path.startsWith("/_next/static/") || /\/_next\/static\//.test(path)
       ? await env.ASSETS.fetch(request)
