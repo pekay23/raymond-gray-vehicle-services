@@ -36,7 +36,7 @@ A disabled release is safe with respect to this feature's direct submissions in 
 - Vehicle Services synthetic contract tests compare the four core schemas, capture and detailed-result schemas, zone and invoice schemas, and the VMMS signature vector. They cover forged subjects, unlinked vehicles, origin, replay, quote checks and invoice ID binding.
 - Local Chrome at desktop and mobile sizes exercises the actual Next entry points with submission disabled, synthetic geocoding, pin correction and manual entry. A separate test-only Vite harness exercises enabled components with synthetic responses, lost-response retry, revision, quote acceptance, callback and invoice.
 - The cross-project test runs the VMMS Fastify routes against the Vehicle Services gateway using synthetic PostgreSQL 18.7 data. It covers scoped identity, replay, revocation, revision and review. The separate unmodified Worker bundle runs under local Workerd for migration rollback, restricted ACL, health/session, disabled-route and ledger-drift checks. Enabled v2 was exercised through Fastify, not through the deployed Worker or a hosted environment.
-- TypeScript and Next production build pass. ESLint reports two existing anonymous-export warnings in the production and staging Worker files.
+- TypeScript and Next production build pass. ESLint passes without warnings.
 
 Run `bun test tests/catchment-v2.test.ts`, `npx tsc --noEmit --incremental false`, `npm run lint`, `npm run build`, `npm run test:catchment-browser` and `npm run test:catchment-enabled-browser`.
 

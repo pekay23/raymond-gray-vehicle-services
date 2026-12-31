@@ -19,7 +19,7 @@ async function authorized(request: Request, env: StagingEnv): Promise<boolean> {
   return difference === 0;
 }
 
-export default {
+const stagingWorker = {
   async fetch(request: Request, env: StagingEnv, ctx: ExecutionContext): Promise<Response> {
     if (!(await authorized(request, env))) return denied();
     const path = new URL(request.url).pathname;
@@ -34,3 +34,5 @@ export default {
     return new Response(res.body, {status:res.status, statusText:res.statusText, headers});
   },
 };
+
+export default stagingWorker;
