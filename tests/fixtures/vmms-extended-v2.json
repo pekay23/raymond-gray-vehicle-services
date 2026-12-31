@@ -1,0 +1,437 @@
+{
+  "proposed-v2/captured-submission": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "contractVersion": {
+        "type": "number",
+        "const": 2
+      },
+      "externalRequestId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "revision": {
+        "type": "integer",
+        "exclusiveMinimum": 0,
+        "maximum": 9007199254740991
+      },
+      "customerSubject": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "vehicleReference": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "service": {
+        "type": "string",
+        "enum": [
+          "roadside",
+          "home",
+          "workplace",
+          "mobile-service",
+          "mobile-repair",
+          "recovery"
+        ]
+      },
+      "pickup": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "point": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lng"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctedByCustomer": {
+            "type": "boolean"
+          },
+          "capture": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "search",
+                  "device",
+                  "manual"
+                ]
+              },
+              "capturedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "accuracyMetres": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "capturedAt",
+              "accuracyMetres"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "address",
+          "point",
+          "correctedByCustomer",
+          "capture"
+        ],
+        "additionalProperties": false
+      },
+      "destination": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "address": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "point": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lng": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    },
+                    "required": [
+                      "lat",
+                      "lng"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "correctedByCustomer": {
+                "type": "boolean"
+              },
+              "capture": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "search",
+                      "device",
+                      "manual"
+                    ]
+                  },
+                  "capturedAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "accuracyMetres": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "source",
+                  "capturedAt",
+                  "accuracyMetres"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "address",
+              "point",
+              "correctedByCustomer",
+              "capture"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "condition": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      },
+      "destinationAgreement": {
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "contractVersion",
+      "externalRequestId",
+      "revision",
+      "customerSubject",
+      "vehicleReference",
+      "service",
+      "pickup",
+      "destination",
+      "condition",
+      "destinationAgreement"
+    ],
+    "additionalProperties": false
+  },
+  "proposed-v2/detailed-result": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "contractVersion": {
+        "type": "number",
+        "const": 2
+      },
+      "externalRequestId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      },
+      "requestId": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "state": {
+        "type": "string",
+        "enum": [
+          "manual-review",
+          "ineligible",
+          "awaiting-quote",
+          "awaiting-approval",
+          "approved",
+          "dispatched",
+          "completed"
+        ]
+      },
+      "eligibility": {
+        "type": "string",
+        "enum": [
+          "local",
+          "inbound-exception",
+          "manual-review",
+          "ineligible"
+        ]
+      },
+      "quote": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "revision": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "const": "GHS"
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "amountMinor": {
+                      "type": "string",
+                      "pattern": "^-?[0-9]+$"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "amountMinor"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "totalMinor": {
+                "type": "string",
+                "pattern": "^[0-9]+$"
+              },
+              "validUntil": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "details": {
+                "type": "object",
+                "properties": {
+                  "tariffVersionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "payer": {
+                    "type": "string",
+                    "enum": [
+                      "customer",
+                      "insurer"
+                    ]
+                  },
+                  "entitlement": {
+                    "type": "object",
+                    "properties": {
+                      "applied": {
+                        "type": "boolean"
+                      },
+                      "creditMinor": {
+                        "type": "string",
+                        "pattern": "^\\d+$"
+                      }
+                    },
+                    "required": [
+                      "applied",
+                      "creditMinor"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "legs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "base-pickup",
+                            "loaded",
+                            "return"
+                          ]
+                        },
+                        "metres": {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "metres"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "safety": {
+                    "type": "string",
+                    "enum": [
+                      "review-required",
+                      "reviewed"
+                    ]
+                  },
+                  "supplementary": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "tariffVersionId",
+                  "payer",
+                  "entitlement",
+                  "legs",
+                  "safety",
+                  "supplementary"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "revision",
+              "currency",
+              "lines",
+              "totalMinor",
+              "validUntil",
+              "details"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "required": [
+      "contractVersion",
+      "externalRequestId",
+      "requestId",
+      "state",
+      "eligibility",
+      "quote"
+    ],
+    "additionalProperties": false
+  }
+}

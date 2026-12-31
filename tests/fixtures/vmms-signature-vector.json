@@ -1,0 +1,12 @@
+{
+  "body": "{\"contractVersion\":2,\"externalRequestId\":\"synthetic\"}",
+  "path": "/api/v1/integrations/vehicle-services/v2/requests",
+  "secret": "synthetic-secret-32-characters-long",
+  "headers": {
+    "keyId": "test-key",
+    "timestamp": "2026-12-31T00:00:00.000Z",
+    "deliveryId": "00000000-0000-4000-8000-000000000001",
+    "bodyDigest": "48073797c34a2fe002a61fd19295dec09bab7fa565451987ae59d72fc1f95dbf"
+  },
+  "signature": "901425f1d6478a610f7edad91a259a5389518005095b68e2efe4185041e7004a"
+}

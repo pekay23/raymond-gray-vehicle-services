@@ -14,7 +14,8 @@ export function JourneyGrid() {
         <nav aria-label="Choose a vehicle service" className="border-t border-rg-line">
           {[...JOURNEYS.map((journey) => ({ ...journey, href: `/book?journey=${journey.id}` })), {
             id: "track", title: "Track an existing job", detail: "Request a verified update on an existing booking or job.", urgent: false, href: "/track",
-          }].map((journey, index) => (
+          }, { id: "catchment", title: "Request local assistance", detail: "Explore Accra and Tema service and recovery eligibility.", urgent: false, href: "/book/catchment" },
+          { id: "catchment-track", title: "Track a local assistance request", detail: "Check your linked request privately.", urgent: false, href: "/book/catchment/track" }].map((journey, index) => (
             <Link key={journey.id} href={journey.href} className="group grid grid-cols-[2rem_minmax(0,1fr)_1.5rem] gap-3 sm:gap-4 items-start py-4 sm:py-5 border-b border-rg-line hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rg-accent transition-colors">
               <span className="font-mono text-xs text-rg-accent pt-1.5">{String(index + 1).padStart(2, "0")}</span>
               <span>
