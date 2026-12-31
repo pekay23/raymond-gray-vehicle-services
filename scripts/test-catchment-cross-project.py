@@ -44,7 +44,7 @@ for(const sql of ['CREATE ROLE vmms_runtime LOGIN','CREATE ROLE vmms_cf_runtime 
         env = {**base_env,
             "CATCHMENT_TEST_OWNER_URL": f"postgresql://postgres@127.0.0.1:{port}/synthetic",
             "CATCHMENT_TEST_RUNTIME_URL": f"postgresql://vmms_runtime@127.0.0.1:{port}/synthetic",
-            "VMMS_VEHICLE_SERVICES_CANDIDATE": str(vehicle), "VMMS_VS_EXTENDED": "true",
+            "VMMS_PROOF_ROOT": str(vmms), "VMMS_VEHICLE_SERVICES_CANDIDATE": str(vehicle), "VMMS_VS_EXTENDED": "true",
             "VMMS_CATCHMENT_DISPOSABLE": "yes",
             "VMMS_CATCHMENT_PROOF_URL": f"postgresql://postgres@127.0.0.1:{port}/raymond_gray_vmms",
             "VMMS_MINIFLARE_PACKAGE": str(miniflare), "VMMS_CATCHMENT_WORKER_BUNDLE": str(worker),
@@ -52,7 +52,7 @@ for(const sql of ['CREATE ROLE vmms_runtime LOGIN','CREATE ROLE vmms_cf_runtime 
         tsx = str(vmms / "apps/api/node_modules/.bin/tsx")
         run([tsx, "--test", "--test-concurrency=1", "apps/api/test/service-catchment-policy.test.ts",
              "apps/api/test/service-catchment-postgres.test.ts"], cwd=vmms, env=env)
-        run([tsx, "scripts/catchment-ledger-workerd-proof.mjs"], cwd=vmms, env=env)
+        run(["python3", str(vehicle / "scripts/test-catchment-workerd-gateway.py")], cwd=vmms, env=env)
     finally:
         run([str(pg / "pg_ctl"), "-D", data, "-m", "fast", "-w", "stop"],
             stdout=subprocess.DEVNULL, env=base_env)

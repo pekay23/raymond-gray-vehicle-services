@@ -19,7 +19,8 @@ const quoteId = "00000000-0000-4000-8000-000000000003";
 const quote = {
   id: quoteId, revision: 2, currency: "GHS", lines: [{ code: "synthetic-base", amountMinor: "1200" }],
   totalMinor: "1200", validUntil: "2099-01-01T00:00:00Z",
-  details: { tariffVersionId: id, payer: "customer", entitlement: { applied: true, creditMinor: "200" },
+  details: { tariffVersionId: id, payer: "customer", entitlement: { applied: true, creditMinor: "200", status:"applied", coveredServices:["recovery"], excludedServices:["home"] },
+    disclosure:{version:1,digest:"a".repeat(64),customerMayAccept:true,reason:"ready"},
     legs: [{ kind: "loaded", metres: "12000" }], safety: "reviewed", supplementary: true },
 };
 try {
@@ -28,6 +29,7 @@ try {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     const context = await browser.newContext({ viewport });
     const submissions = [], decisions = [];
+    let receipt;
     let view = { contractVersion: 2, externalRequestId: id, requestId: id, state: "awaiting-approval", eligibility: "inbound-exception", quote };
     await context.route("**/*", async route => {
       const req = route.request(), url = new URL(req.url());
@@ -42,7 +44,11 @@ try {
         return route.fulfill({ json: { ...view, externalRequestId: body.externalRequestId, state: "manual-review", eligibility: "manual-review", quote: null } });
       }
       if (action === "tracking") return route.fulfill({ json: view });
-      if (action === "approval") { decisions.push(body); return route.fulfill({ json: view }); }
+      if (action === "approval") {
+        decisions.push(body);
+        if (decisions.length === 1) { receipt = view; return route.abort(); }
+        return route.fulfill({ json: decisions.length === 2 ? receipt : view });
+      }
       if (action === "invoice") return route.fulfill({ json: { contractVersion: 2, invoiceId: quoteId, number: "SYN-1", currency: "GHS", totalMinor: "1200", contentSha256: "a".repeat(64) } });
       return route.abort();
     });
@@ -67,14 +73,44 @@ try {
     await page.goto(base + "/tests/browser/index.html?track=1");
     await page.getByRole("button", { name: "Check request" }).click();
     await page.getByText("Total GHS 12.00").waitFor();
+    await page.getByText("Excluded services home").waitFor();
+    view = { ...view, quote: { ...quote, details: { ...quote.details, payer: "insurer",
+      disclosure: { ...quote.details.disclosure, customerMayAccept: false, reason: "insurer-approval-required" } } } };
+    await page.getByRole("button", { name: "Check request" }).click();
+    await page.getByText(/Insurer approval requires/).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Accept this quote" }).count(), 0);
+    view = { ...view, quote: { ...quote, validUntil: "2000-01-01T00:00:00Z" } };
+    await page.getByRole("button", { name: "Check request" }).click();
+    await page.getByText("Total GHS 12.00").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Accept this quote" }).count(), 0);
+    view = { ...view, quote };
+    await page.getByRole("button", { name: "Check request" }).click();
+    await page.getByRole("button", { name: "Accept this quote" }).waitFor();
     assert(await page.getByRole("button", { name: "Accept this quote" }).isDisabled());
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Accept this quote" }).click();
+    await page.getByRole("button", { name: "Retry the same decision" }).waitFor();
+    view = { ...view, state: "manual-review", quote: null };
+    await page.reload();
+    await page.getByRole("button", { name: "Retry the same decision" }).click();
     await page.getByText("Decision recorded for staff review.").waitFor();
+    await page.getByText("Status manual-review").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Accept this quote" }).count(), 0);
+    assert.deepEqual(decisions[0], decisions[1]);
+    assert.equal(decisions[0].disclosureDigest, quote.details.disclosure.digest);
+    view = { ...view, state: "awaiting-approval", quote };
+    await page.getByRole("button", { name: "Check request" }).click();
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Request callback" }).click();
     await page.waitForFunction(() => document.querySelector('[role="status"]')?.textContent?.includes("Decision recorded"));
-    assert.deepEqual(decisions.map(d => d.decision), ["accept", "callback"]);
+    assert.deepEqual(decisions.map(d => d.decision), ["accept", "accept", "callback"]);
+    view = { ...view, state: "manual-review", quote: null };
+    await page.getByRole("button", { name: "Check request" }).click();
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Request callback" }).click();
+    await page.getByText("Decision recorded for staff review.").waitFor();
+    assert.equal(decisions.at(-1).quoteId, null);
+    assert.equal(decisions.at(-1).disclosureDigest, null);
     view = { ...view, state: "completed", quote: null };
     await page.getByRole("button", { name: "Check request" }).click();
     await page.getByLabel("Issued invoice ID").fill(quoteId);

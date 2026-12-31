@@ -16,9 +16,9 @@ export const browserSubmission = z.object({
 }).strict().refine(d => d.service !== "recovery" || (!!d.destination && d.destinationAgreement), "Confirm the recovery destination.");
 export const browserTracking = z.object({ externalRequestId: uuid, deliveryId: uuid }).strict();
 export const browserApproval = z.object({
-  externalRequestId: uuid, deliveryId: uuid, quoteId: uuid,
+  externalRequestId: uuid, deliveryId: uuid, quoteId: uuid.nullable(), disclosureDigest: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
   decision: z.enum(["accept", "callback"]), consent: z.literal(true),
-}).strict();
+}).strict().refine(d => d.decision === "accept" ? !!d.quoteId && !!d.disclosureDigest : !!d.quoteId === !!d.disclosureDigest);
 export const browserInvoice = z.object({ externalRequestId: uuid, invoiceId: uuid }).strict();
 export const browserZone = z.object({}).strict();
 export type BrowserSubmission = z.infer<typeof browserSubmission>;

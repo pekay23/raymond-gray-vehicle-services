@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { z } from "zod";
 import type { vehicleServicesCatchmentV2DetailedResult, vehicleServicesCatchmentV2InvoiceResult } from "@/lib/catchment/v2-contract";
 import { catchmentCall } from "@/lib/catchment/v2-client";
@@ -24,7 +24,17 @@ export function CatchmentTracking({ initialReference, available, acceptanceReady
     const timer = setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(timer);
   }, []);
-  const delivery = useRef<{ identity: string; id: string } | null>(null);
+  type Pending = { externalRequestId: string; deliveryId: string; quoteId: string | null; disclosureDigest: string | null; decision: "accept" | "callback"; consent: true };
+  const [pending, setPending] = useState<Pending | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("rg-catchment-v2-decision") || "null") as Pending | null;
+        if (saved?.deliveryId && saved.externalRequestId && ["accept", "callback"].includes(saved.decision)) setPending(saved);
+      } catch { /* Storage is optional. */ }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   async function check(event: React.FormEvent) {
     event.preventDefault();
     if (!available || busy) return;
@@ -41,31 +51,35 @@ export function CatchmentTracking({ initialReference, available, acceptanceReady
     } catch { setMessage("Access could not be verified or tracking is unavailable."); }
     finally { setBusy(false); }
   }
-  async function decide(decision: "accept" | "callback") {
-    const quote = result?.quote;
-    if (!quote || !consent || busy || Date.parse(quote.validUntil) <= Date.now()) {
-      setMessage("Check the current quote before recording a decision."); return;
-    }
-    const identity = [reference, quote.id, quote.revision, decision].join(":");
-    if (delivery.current?.identity !== identity) {
-      let id = crypto.randomUUID();
-      try {
-        const saved = JSON.parse(sessionStorage.getItem("rg-catchment-v2-decision") || "null") as { identity: string; id: string } | null;
-        if (saved?.identity === identity) id = saved.id;
-        sessionStorage.setItem("rg-catchment-v2-decision", JSON.stringify({ identity, id }));
-      } catch { /* Retain delivery in memory. */ }
-      delivery.current = { identity, id };
-    }
+  async function sendDecision(payload: Pending) {
+    if (busy || !available) return;
+    setPending(payload);
+    try { sessionStorage.setItem("rg-catchment-v2-decision", JSON.stringify(payload)); } catch { /* Storage is optional. */ }
     setBusy(true); setMessage("");
     try {
-      const data = await catchmentCall<Result>("approval", {
-        externalRequestId: reference.trim(), deliveryId: delivery.current.id, quoteId: quote.id, decision, consent: true,
-      });
-      if (data.externalRequestId !== reference.trim()) throw new Error();
-      setResult(data); setConsent(false); delivery.current = null; setMessage("Decision recorded for staff review.");
+      const data = await catchmentCall<Result>("approval", payload);
+      if (data.externalRequestId !== payload.externalRequestId) throw new Error();
+      setConsent(false); setPending(null); setMessage("Decision recorded for staff review.");
       try { sessionStorage.removeItem("rg-catchment-v2-decision"); } catch { /* Storage is optional. */ }
+      // A replay returns the original receipt, which may predate a revision.
+      if (reference.trim() === payload.externalRequestId) {
+        setResult(null);
+        try {
+          const current = await catchmentCall<Result>("tracking", {
+            externalRequestId: payload.externalRequestId, deliveryId: crypto.randomUUID(),
+          });
+          if (current.externalRequestId !== payload.externalRequestId) throw new Error();
+          setNow(Date.now()); setResult(current);
+        } catch { setMessage("Decision recorded. Check the request again for its current status."); }
+      }
     } catch { setMessage("Decision outcome is unconfirmed. Retry the same action or contact the team."); }
     finally { setBusy(false); }
+  }
+  async function decide(decision: "accept" | "callback") {
+    const quote = result?.quote;
+    if (!consent || busy || pending || (decision === "accept" && !quote?.details.disclosure.customerMayAccept)) return;
+    await sendDecision({ externalRequestId: reference.trim(), deliveryId: crypto.randomUUID(),
+      quoteId: quote?.id ?? null, disclosureDigest: quote?.details.disclosure.digest ?? null, decision, consent: true });
   }
   async function checkInvoice(event: React.FormEvent) {
     event.preventDefault();
@@ -81,7 +95,7 @@ export function CatchmentTracking({ initialReference, available, acceptanceReady
   const quote = result?.quote;
   const canAccept = acceptanceReady && !!quote && result?.state === "awaiting-approval" &&
     ["local", "inbound-exception"].includes(result.eligibility) && quote.details.payer === "customer" &&
-    quote.details.safety === "reviewed" && Date.parse(quote.validUntil) > now;
+    quote.details.disclosure.customerMayAccept && Date.parse(quote.validUntil) > now;
   return <main className="mx-auto max-w-3xl px-4 py-12 sm:px-8">
     <h1 className="font-display text-4xl">Private request tracking</h1>
     {!available && <p role="status">Tracking is paused pending verified account linking and the VMMS contract.</p>}
@@ -105,20 +119,32 @@ export function CatchmentTracking({ initialReference, available, acceptanceReady
         <p className="font-bold">Total {ghs(quote.totalMinor)}</p>
         <h4 className="font-semibold">Estimated billable legs</h4>
         <ul>{quote.details.legs.map((leg, i) => <li key={i}>{leg.kind} · {leg.metres} m</li>)}</ul>
-        <p>Membership credit {quote.details.entitlement.applied ? ghs(quote.details.entitlement.creditMinor) : "not applied"}.
-          Other membership benefits and exclusions require confirmation from the team.</p>
+        <section className="grid gap-1">
+          <h4 className="font-semibold">Membership terms</h4>
+          <p>Credit {quote.details.entitlement.applied ? ghs(quote.details.entitlement.creditMinor) : "not applied"} · Status {quote.details.entitlement.status}</p>
+          <p>Covered services {quote.details.entitlement.coveredServices === null ? "no membership selected" : quote.details.entitlement.coveredServices.join(", ") || "none listed"}</p>
+          <p>Excluded services {quote.details.entitlement.excludedServices === null ? "no membership selected" : quote.details.entitlement.excludedServices.join(", ") || "none listed"}</p>
+        </section>
         <p>Technical review {quote.details.safety}. Attendance and dispatch require separate confirmation.</p>
         {result.state === "awaiting-approval" && quote.details.payer === "customer" && <>
           <label className="flex gap-2"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} />
             <span>I have reviewed this quote and authorise the action I select.</span></label>
           <div className="flex flex-wrap gap-3">
-            {!acceptanceReady && <p>Quote acceptance requires confirmation of the full membership exclusions and payer by the team.</p>}
+            {!acceptanceReady && <p>Online quote acceptance is paused pending release approval.</p>}
             {canAccept && <button className="rg-btn rg-btn-filled" disabled={!consent || busy} onClick={() => void decide("accept")}>Accept this quote</button>}
             <button className="rg-btn rg-btn-outline" disabled={!consent || busy} onClick={() => void decide("callback")}>Request callback</button>
           </div>
         </>}
-        {quote.details.payer === "insurer" && <p>Insurer approval requires the authorised payer. Contact the team for a callback.</p>}
+        {quote.details.payer === "insurer" && result.state === "awaiting-approval" && <>
+          <p>Insurer approval requires the authorised payer.</p>
+          <label><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I request a callback.</label>
+          <button className="rg-btn rg-btn-outline" disabled={!consent || busy} onClick={() => void decide("callback")}>Request callback</button>
+        </>}
       </section>}
+      {!quote && available && <div>
+        <label><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} /> I request a callback.</label>
+        <button className="rg-btn rg-btn-outline" disabled={!consent || busy} onClick={() => void decide("callback")}>Request callback</button>
+      </div>}
       {result.state === "completed" && <form className="grid gap-2" onSubmit={checkInvoice}>
         <label className="grid gap-1">Issued invoice ID
           <input className="min-h-12 border border-rg-line px-3" required value={invoiceId} onChange={e => setInvoiceId(e.target.value)} />
@@ -128,6 +154,8 @@ export function CatchmentTracking({ initialReference, available, acceptanceReady
         {invoice && <p>Invoice {invoice.number} · {ghs(invoice.totalMinor)} · Reference {invoice.contentSha256}</p>}
       </form>}
     </section>}
+    {pending && <p role="status">A decision is unconfirmed. <button className="rg-btn rg-btn-outline" disabled={busy || !available}
+      onClick={() => void sendDecision(pending)}>Retry the same decision</button></p>}
     {message && <p role="status">{message}</p>}
     <p className="mt-5">Contact <a className="underline" href="mailto:automechanic@raymond-gray.org">the vehicle team</a> for help.</p>
   </main>;

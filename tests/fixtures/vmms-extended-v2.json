@@ -352,11 +352,99 @@
                       "creditMinor": {
                         "type": "string",
                         "pattern": "^\\d+$"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "not-selected",
+                          "service-excluded",
+                          "exhausted",
+                          "no-credit",
+                          "applied"
+                        ]
+                      },
+                      "coveredServices": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "roadside",
+                                "home",
+                                "workplace",
+                                "mobile-service",
+                                "mobile-repair",
+                                "recovery"
+                              ]
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "excludedServices": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "roadside",
+                                "home",
+                                "workplace",
+                                "mobile-service",
+                                "mobile-repair",
+                                "recovery"
+                              ]
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
                       "applied",
-                      "creditMinor"
+                      "creditMinor",
+                      "status",
+                      "coveredServices",
+                      "excludedServices"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "disclosure": {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "number",
+                        "const": 1
+                      },
+                      "digest": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "customerMayAccept": {
+                        "type": "boolean"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "ready",
+                          "insurer-approval-required",
+                          "safety-review-required",
+                          "expired",
+                          "state-review-required"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "version",
+                      "digest",
+                      "customerMayAccept",
+                      "reason"
                     ],
                     "additionalProperties": false
                   },
@@ -400,6 +488,7 @@
                   "tariffVersionId",
                   "payer",
                   "entitlement",
+                  "disclosure",
                   "legs",
                   "safety",
                   "supplementary"

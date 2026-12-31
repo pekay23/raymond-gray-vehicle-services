@@ -7,7 +7,7 @@ export type VerifiedCustomerLink = {
 export type IdentityServices = {
   resolve(request: Request): Promise<VerifiedCustomerLink | null>;
   recordConsent(link: VerifiedCustomerLink, input: {
-    externalRequestId: string; quoteId: string; decision: "accept" | "callback"; deliveryId: string;
+    externalRequestId: string; quoteId: string | null; disclosureDigest: string | null; decision: "accept" | "callback"; deliveryId: string;
   }): Promise<string | null>;
 };
 export const customerIdentity: IdentityServices = {
@@ -20,6 +20,5 @@ export const customerIdentity: IdentityServices = {
 // yet. Staff sessions and provider tokens are not customer sessions.
 export const customerIdentityReady = false;
 
-// The proposed projection lacks explicit exclusions and does not establish
-// the payer mapping. Enable only after the hosted disclosure contract is verified.
+// Enable only after hosted disclosure, payer, consent and release gates are approved.
 export const customerQuoteAcceptanceReady = false;

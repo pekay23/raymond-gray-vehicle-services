@@ -25,7 +25,7 @@ const input = {
 };
 const result = { contractVersion: 2, externalRequestId: id, requestId: id, state: "awaiting-approval",
   eligibility: "inbound-exception", quote: { id: quoteId, revision: 1, currency: "GHS",
-    lines: [{ code: "synthetic-base", amountMinor: "1000" }], totalMinor: "1000", validUntil: "2099-01-01T00:00:00Z", details: {tariffVersionId:id,payer:"customer",entitlement:{applied:false,creditMinor:"0"},legs:[],safety:"review-required",supplementary:false} } };
+    lines: [{ code: "synthetic-base", amountMinor: "1000" }], totalMinor: "1000", validUntil: "2099-01-01T00:00:00Z", details: {tariffVersionId:id,payer:"customer",entitlement:{applied:false,creditMinor:"0",status:"not-selected",coveredServices:null,excludedServices:null},disclosure:{version:1,digest:"a".repeat(64),customerMayAccept:false,reason:"safety-review-required"},legs:[],safety:"review-required",supplementary:false} } };
 const identity: IdentityServices = {
   async resolve() { return { subject: "verified-synthetic-subject", vehicleReferences: ["linked-vehicle"] }; },
   async recordConsent(_link, d) { return "synthetic-consent-" + d.deliveryId; },
@@ -82,8 +82,8 @@ test("tracking and consent use linked identity and reject mismatched results", a
     assert.equal(url.pathname, contract.vehicleServicesCatchmentV2Paths.tracking);
     contract.vehicleServicesCatchmentV2Tracking.parse(JSON.parse(String(init?.body)));
   })))).status, 200);
-  const approval = { externalRequestId: id, deliveryId, quoteId, decision: "callback", consent: true };
-  assert.equal((await handleV2(request({ ...approval, decision: "accept" }), "approval", deps())).status, 409);
+  const approval = { externalRequestId: id, deliveryId, quoteId, disclosureDigest:"a".repeat(64), decision: "callback", consent: true };
+  assert.equal((await handleV2(request({ ...approval, decision: "accept" }), "approval", { ...deps(), quoteAcceptanceReady:false })).status, 409);
   assert.equal((await handleV2(request(approval), "approval", deps(mock((url, init) => {
     assert.equal(url.pathname, contract.vehicleServicesCatchmentV2Paths.approval);
     const body = contract.vehicleServicesCatchmentV2Approval.parse(JSON.parse(String(init?.body)));
@@ -112,34 +112,22 @@ test("private zone and invoice schemas match VMMS", () => {
   ] as const) assert.deepEqual(z.toJSONSchema(schema, { io: "input" }), privateSchemas["proposed-v2/" + key as keyof typeof privateSchemas]);
 });
 
-test("acceptance checks the current private quote and signs the consent delivery", async () => {
-  const approval = { externalRequestId: id, deliveryId, quoteId, decision: "accept", consent: true };
-  const reviewed = { ...result, quote: { ...result.quote, details: { ...result.quote.details, safety: "reviewed" } } };
-  const paths: string[] = [];
+test("consent retries go directly to VMMS with stable bytes even after quote state changes", async () => {
+  const approval = { externalRequestId: id, deliveryId, quoteId, disclosureDigest:"a".repeat(64), decision: "accept", consent: true };
+  const sent: string[] = [];
   const fetcher = (async (url: URL | RequestInfo, init?: RequestInit) => {
-    const path = new URL(String(url)).pathname;
-    paths.push(path);
-    if (path === contract.vehicleServicesCatchmentV2Paths.approval) {
-      const body = contract.vehicleServicesCatchmentV2Approval.parse(JSON.parse(String(init?.body)));
-      assert.equal(body.consentReference, "synthetic-consent-" + deliveryId);
-      assert.equal((init?.headers as Record<string,string>)["x-vehicle-services-delivery-id"], deliveryId);
-    }
-    return Response.json(reviewed);
+    assert.equal(new URL(String(url)).pathname,contract.vehicleServicesCatchmentV2Paths.approval);
+    sent.push(String(init?.body));
+    const body=contract.vehicleServicesCatchmentV2Approval.parse(JSON.parse(String(init?.body)));
+    assert.equal(body.disclosureDigest,approval.disclosureDigest);
+    return Response.json(result);
   }) as typeof fetch;
-  for (let i = 0; i < 2; i++) assert.equal((await handleV2(request(approval), "approval", deps(fetcher))).status, 200);
-  assert.deepEqual(paths, [
-    contract.vehicleServicesCatchmentV2Paths.tracking, contract.vehicleServicesCatchmentV2Paths.approval,
-    contract.vehicleServicesCatchmentV2Paths.tracking, contract.vehicleServicesCatchmentV2Paths.approval,
-  ]);
-  for (const quote of [
-    { ...reviewed.quote, id: id },
-    { ...reviewed.quote, validUntil: "2000-01-01T00:00:00Z" },
-    { ...reviewed.quote, details: { ...reviewed.quote.details, payer: "insurer" } },
-    result.quote,
-  ]) {
-    const invalid = (async () => Response.json({ ...reviewed, quote })) as typeof fetch;
-    assert.equal((await handleV2(request(approval), "approval", deps(invalid))).status, 409);
-  }
+  for (let i=0;i<2;i++) assert.equal((await handleV2(request(approval),"approval",deps(fetcher))).status,200);
+  assert.equal(sent[0],sent[1]);
+  const stale=(async()=>new Response(null,{status:409})) as typeof fetch;
+  assert.equal((await handleV2(request(approval),"approval",deps(stale))).status,409);
+  assert.equal((await handleV2(request({...approval,disclosureDigest:null}),"approval",deps())).status,400);
+  assert.equal((await handleV2(request({...approval,quoteId:null,disclosureDigest:null,decision:"callback"}),"approval",deps())).status,200);
 });
 
 test("private invoice response is bound to requested ID", async () => {
@@ -156,7 +144,7 @@ test("private invoice response is bound to requested ID", async () => {
 test("acceptance stays closed until payer and exclusions are confirmed", async () => {
   let calls = 0;
   const fetcher = mock(() => { calls++; });
-  const response = await handleV2(request({ externalRequestId: id, deliveryId, quoteId, decision: "accept", consent: true }),
+  const response = await handleV2(request({ externalRequestId: id, deliveryId, quoteId, disclosureDigest:"a".repeat(64), decision: "accept", consent: true }),
     "approval", { ...deps(fetcher), quoteAcceptanceReady: false });
   assert.equal(response.status, 409);
   assert.equal(calls, 0);

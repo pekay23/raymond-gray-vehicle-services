@@ -87,32 +87,16 @@ export async function handleV2(request: Request, action: string, deps: Dependenc
       const parsed = browserApproval.safeParse(input);
       if (!parsed.success) return reply({ error: "Invalid request." }, 400);
       const d = parsed.data;
-      if (d.decision === "accept") {
-        if (!deps.quoteAcceptanceReady) return reply({ error: "Quote disclosure requires staff confirmation." }, 409);
-        // Fetch the current private projection. VMMS rechecks the quote and payer
-        // atomically on the approval write, including after a concurrent revision.
-        const path = vehicleServicesCatchmentV2Paths.tracking;
-        const bytes = JSON.stringify(vehicleServicesCatchmentV2Tracking.parse({
-          contractVersion: 2, externalRequestId: d.externalRequestId, customerSubject: link.subject,
-        }));
-        const current = await deps.fetcher(new URL(path, config.origin), {
-          method: "POST", headers: signDelivery(path, bytes, randomUUID(), config.keyId, config.secret),
-          body: bytes, redirect: "error", cache: "no-store", signal: AbortSignal.timeout(15000),
-        });
-        if (!current.ok) return reply({ error: "Current quote could not be verified." }, 409);
-        const view = vehicleServicesCatchmentV2DetailedResult.parse(await readJson(current, 65536));
-        const q = view.quote;
-        if (view.externalRequestId !== d.externalRequestId || view.state !== "awaiting-approval" ||
-            !["local", "inbound-exception"].includes(view.eligibility) || !q || q.id !== d.quoteId ||
-            q.details.payer !== "customer" || q.details.safety !== "reviewed" || Date.parse(q.validUntil) <= Date.now())
-          return reply({ error: "A current reviewed customer quote is required." }, 409);
-      }
+      // Do not read mutable quote state before replay. VMMS checks the disclosure
+      // on first delivery and returns the immutable receipt for an exact retry.
+      if (d.decision === "accept" && !deps.quoteAcceptanceReady)
+        return reply({ error: "Quote disclosure requires staff confirmation." }, 409);
       const consentReference = await deps.identity.recordConsent(link, d);
       if (!consentReference) return reply({ error: "Consent recording is unavailable." }, 503);
       deliveryId = d.deliveryId;
       body = vehicleServicesCatchmentV2Approval.parse({
         contractVersion: 2, externalRequestId: d.externalRequestId, customerSubject: link.subject,
-        quoteId: d.quoteId, decision: d.decision, consentReference,
+        quoteId: d.quoteId, disclosureDigest: d.disclosureDigest, decision: d.decision, consentReference,
       });
     }
     const path = action === "zone" || action === "invoice" ? vehicleServicesCatchmentV2PrivatePaths[action] :
