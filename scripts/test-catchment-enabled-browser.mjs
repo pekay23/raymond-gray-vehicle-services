@@ -30,11 +30,13 @@ try {
     const context = await browser.newContext({ viewport });
     const submissions = [], decisions = [];
     let receipt;
+    let account = { configured: true, authenticated: false, vehicles: [] };
     let view = { contractVersion: 2, externalRequestId: id, requestId: id, state: "awaiting-approval", eligibility: "inbound-exception", quote };
     await context.route("**/*", async route => {
       const req = route.request(), url = new URL(req.url());
       if (url.hostname === "photon.komoot.io") return route.fulfill({ json: { features: [] } });
       if (url.origin !== base) return route.abort();
+      if (url.pathname === "/api/auth/customer/session") return route.fulfill({ json: account });
       if (!url.pathname.startsWith("/api/catchment-v2/")) return route.continue();
       const action = url.pathname.split("/").at(-1), body = req.postDataJSON();
       if (action === "zone") return route.fulfill({ json: { contractVersion: 2, zoneId: id, revision: 1, reference: {lat: 5.6,lng: -0.2}, radiusMetres: 40000, method: "road", boundary: "review", boundaryToleranceMetres: 100, polygon: null, effectiveFrom: "2026-01-01T00:00:00Z", effectiveUntil: null } });
@@ -116,6 +118,19 @@ try {
     await page.getByLabel("Issued invoice ID").fill(quoteId);
     await page.getByRole("button", { name: "Check private invoice" }).click();
     await page.getByText(/Invoice SYN-1/).waitFor();
+    await page.goto(base + "/tests/browser/index.html?account=1");
+    const signIn = page.getByRole("link", { name: "Sign in to continue" });
+    await signIn.waitFor();
+    assert.match(await signIn.getAttribute("href"), /returnTo=%2Fbook%2Fcatchment/);
+    assert(await page.getByRole("button", { name: "Submit for review" }).isDisabled());
+    account = { configured: true, authenticated: true, vehicles: ["synthetic-vehicle"] };
+    await page.reload();
+    await page.getByRole("button", { name: "Sign out" }).waitFor();
+    await page.getByLabel("Linked vehicle reference").selectOption("synthetic-vehicle");
+    account = { ...account, vehicles: [] };
+    await page.reload();
+    await page.getByText(/No verified vehicle is linked/).waitFor();
+    assert(await page.getByRole("button", { name: "Submit for review" }).isDisabled());
     await context.close();
     console.log("PASS synthetic enabled journey, retry, revision, quote, approval, callback and invoice", viewport.width);
   }

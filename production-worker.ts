@@ -1,9 +1,11 @@
 import handler from "vinext/server/fetch-handler";
+import { installCustomerRuntime, type CustomerRuntime } from "./src/lib/customer/runtime";
 type ExecutionContext = Parameters<typeof handler.fetch>[2];
 declare const HTMLRewriter: { new(): { on(selector: string, handlers: {element: (element: {append(content: string, options: {html: boolean}): void}) => void}): {transform(response: Response): Response} } };
 const origin = "https://vehicleservices.raymond-gray.org";
-type Env = { RG_GLOBAL_CSS_PATH?:string; ASSETS: { fetch(request: Request): Promise<Response> } };
+type Env = CustomerRuntime & { RG_GLOBAL_CSS_PATH?:string; ASSETS: { fetch(request: Request): Promise<Response> } };
 const productionWorker = { async fetch(request:Request,env:Env,ctx:ExecutionContext):Promise<Response>{
+ installCustomerRuntime(env);
  const url=new URL(request.url);if(url.origin!==origin)return new Response(null,{status:403,headers:{"cache-control":"no-store"}});
  // Only Cloudflare ingress-provided IP may populate proxy hints to the existing parent API.
  if(url.pathname==="/api/booking" && request.method==="POST"){

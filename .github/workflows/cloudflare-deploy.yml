@@ -32,6 +32,8 @@ jobs:
       - name: Cloudflare build
         run: bun run build:vinext
       - name: Prepare production upload
+        env:
+          CUSTOMER_D1_DATABASE_ID: ${{ vars.CUSTOMER_D1_DATABASE_ID }}
         run: node scripts/prepare-cloudflare-production-upload.mjs "$RUNNER_TEMP/vehicle-services-cloudflare"
       - name: Wrangler dry run
         run: bunx wrangler deploy --config "$RUNNER_TEMP/vehicle-services-cloudflare/wrangler.json" --dry-run

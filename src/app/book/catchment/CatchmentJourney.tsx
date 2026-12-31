@@ -29,7 +29,7 @@ function reported(location: Location | null) {
     },
   };
 }
-export function CatchmentJourney({ initialService, available }: { initialService?: string; available: boolean }) {
+export function CatchmentJourney({ initialService, available, vehicleReferences }: { initialService?: string; available: boolean; vehicleReferences?: readonly string[] }) {
   const [service, setService] = useState<Service>(services.includes(initialService as Service) ? initialService as Service : "mobile-service");
   const [pickup, setPickup] = useState<Location | null>(null);
   const [destination, setDestination] = useState<Location | null>(null);
@@ -104,7 +104,10 @@ export function CatchmentJourney({ initialService, available }: { initialService
           </select>
         </label>
         <label className="grid gap-1">Linked vehicle reference
-          <input className={field} required maxLength={160} value={vehicle} onChange={e => setVehicle(e.target.value)} />
+          {vehicleReferences ? <select className={field} required value={vehicle} onChange={e => setVehicle(e.target.value)}>
+            <option value="">Select a verified vehicle</option>
+            {vehicleReferences.map(ref => <option key={ref} value={ref}>{ref}</option>)}
+          </select> : <input className={field} required maxLength={160} value={vehicle} onChange={e => setVehicle(e.target.value)} />}
         </label>
         <CatchmentLocation label="Pickup or service location" value={pickup} onChange={setPickup} />
         {service === "recovery" && <>

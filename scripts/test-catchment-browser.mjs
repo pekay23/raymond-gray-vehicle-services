@@ -40,7 +40,7 @@ try {
     await page.getByRole("heading", { name: "Local vehicle assistance" }).waitFor();
     assert(await page.getByRole("button", { name: "Submit for review" }).isDisabled());
     await page.getByRole("combobox").first().selectOption("recovery");
-    await page.getByLabel("Linked vehicle reference").fill("synthetic-vehicle");
+    assert.equal(await page.getByLabel("Linked vehicle reference").locator("option").count(), 1);
     const pickup = page.getByRole("group", { name: "Pickup or service location" });
     await pickup.getByLabel("Address or landmark").fill("Synthetic place");
     await pickup.getByRole("button", { name: "Find address" }).click();

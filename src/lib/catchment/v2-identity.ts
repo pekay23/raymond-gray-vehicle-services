@@ -10,15 +10,3 @@ export type IdentityServices = {
     externalRequestId: string; quoteId: string | null; disclosureDigest: string | null; decision: "accept" | "callback"; deliveryId: string;
   }): Promise<string | null>;
 };
-export const customerIdentity: IdentityServices = {
-  async resolve() { return null; },
-  // VMMS persists the signed consent intent in its atomic delivery ledger.
-  // The stable delivery UUID makes a retry use the same consent reference.
-  async recordConsent(_link, input) { return "vehicle-services:" + input.deliveryId; },
-};
-// No supported Vehicle Services customer session or local account mapping exists
-// yet. Staff sessions and provider tokens are not customer sessions.
-export const customerIdentityReady = false;
-
-// Enable only after hosted disclosure, payer, consent and release gates are approved.
-export const customerQuoteAcceptanceReady = false;

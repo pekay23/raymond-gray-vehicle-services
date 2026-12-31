@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { customerQuoteAcceptanceReady } from "@/lib/catchment/v2-identity";
+import { customerRuntime } from "@/lib/customer/runtime";
 import { v2Ready } from "@/lib/catchment/v2-gateway";
-import { CatchmentTracking } from "./CatchmentTracking";
+import { CustomerCatchment } from "@/components/customer/CustomerCatchment";
 
 export const metadata: Metadata = { title: "Private catchment tracking" };
 export default async function TrackingPage({ searchParams }: { searchParams: Promise<{ request?: string }> }) {
-  return <CatchmentTracking initialReference={(await searchParams).request} available={v2Ready()} acceptanceReady={customerQuoteAcceptanceReady} />;
+  return <CustomerCatchment mode="tracking" initialReference={(await searchParams).request} available={v2Ready()} acceptanceReady={customerRuntime().CUSTOMER_CATCHMENT_ACCEPTANCE_ENABLED === "true"} />;
 }

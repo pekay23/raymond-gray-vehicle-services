@@ -6,10 +6,12 @@ import {
   vehicleServicesCatchmentV2PrivatePaths, vehicleServicesCatchmentV2ZoneRequest, vehicleServicesCatchmentV2ZoneResult,
   vehicleServicesCatchmentV2InvoiceRequest, vehicleServicesCatchmentV2InvoiceResult,
 } from "./v2-contract";
-import { customerIdentity, customerIdentityReady, customerQuoteAcceptanceReady, type IdentityServices } from "./v2-identity";
+import { type IdentityServices } from "./v2-identity";
+import { customerConfig, customerRuntime, type CustomerRuntime } from "../customer/runtime";
+import { customerIdentityFor } from "../customer/store";
 import { signDelivery } from "./v2-signing";
 
-type Env = Record<string, string | undefined>;
+type Env = Pick<CustomerRuntime, "VMMS_CATCHMENT_V2_ENABLED" | "VMMS_CATCHMENT_V2_CONTRACT_CONFIRMED" | "VMMS_ORIGIN" | "VEHICLE_SERVICES_ORIGIN" | "VMMS_V2_KEY_ID" | "VMMS_V2_HMAC_SECRET">;
 export function v2Config(env: Env) {
   if (env.VMMS_CATCHMENT_V2_ENABLED !== "true" || env.VMMS_CATCHMENT_V2_CONTRACT_CONFIRMED !== "true" ||
       !env.VMMS_ORIGIN || !env.VEHICLE_SERVICES_ORIGIN || !env.VMMS_V2_KEY_ID ||
@@ -22,7 +24,8 @@ export function v2Config(env: Env) {
   } catch { return null; }
 }
 export function v2Ready() {
-  return customerIdentityReady && !!v2Config(process.env);
+  const auth = customerConfig(), vmms = v2Config(customerRuntime());
+  return !!auth && !!vmms && auth.origin === vmms.site;
 }
 async function readJson(input: Pick<Request, "body" | "headers">, max: number): Promise<unknown> {
   if (!input.body || Number(input.headers.get("content-length") || 0) > max) throw new Error("size");
@@ -45,9 +48,16 @@ type Dependencies = { env: Env; identity: IdentityServices; ready: boolean; quot
 
 // The route uses the closed production identity seam. Tests inject synthetic
 // identity, consent storage and transport without contacting VMMS.
-export async function handleV2(request: Request, action: string, deps: Dependencies = {
-  env: process.env, identity: customerIdentity, ready: customerIdentityReady, quoteAcceptanceReady: customerQuoteAcceptanceReady, fetcher: fetch,
-}) {
+export async function handleV2(request: Request, action: string, supplied?: Dependencies) {
+  const runtime = customerRuntime();
+  const authConfig = customerConfig(runtime);
+  const vmmsConfig = v2Config(runtime);
+  const deps: Dependencies | null = supplied ?? (authConfig && vmmsConfig?.site === authConfig.origin ? {
+    env: runtime, identity: customerIdentityFor(authConfig.db), ready: true,
+    quoteAcceptanceReady: runtime.CUSTOMER_CATCHMENT_ACCEPTANCE_ENABLED === "true", fetcher: fetch,
+  } : null);
+  if (!deps) return Response.json({ error: "Direct requests are paused pending contract and identity verification." },
+    { status: 503, headers: { "Cache-Control": "no-store" } });
   const reply = (body: unknown, status: number) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
   const config = v2Config(deps.env);
   if (!config || !deps.ready) return reply({ error: "Direct requests are paused pending contract and identity verification." }, 503);
