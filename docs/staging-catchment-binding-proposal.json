@@ -1,0 +1,14 @@
+{
+  "worker": "raymond-gray-vehicle-services-staging",
+  "entrypoint": "staging-worker.ts",
+  "status": "review-only",
+  "preserveAllExistingBindings": true,
+  "additions": [
+    {"name": "STAGING_CUSTOMER_DB", "type": "d1", "resource": "OWNER_APPROVED_ISOLATED_SYNTHETIC_D1"},
+    {"name": "STAGING_VMMS", "type": "service", "service": "raymond-gray-vmms-employee-stage"},
+    {"name": "STAGING_CATCHMENT_ORIGIN", "type": "plain_text", "value": "OWNER_VERIFIED_EXACT_STAGING_ORIGIN"},
+    {"name": "STAGING_CATCHMENT_KEY_ID", "type": "plain_text", "value": "rg-catchment-pilot-v2"},
+    {"name": "STAGING_CATCHMENT_HMAC_SECRET", "type": "secret_text", "value": "PROTECTED_PROVISIONING_ONLY"},
+    {"name": "STAGING_CATCHMENT_SYNTHETIC_ENABLED", "type": "plain_text", "value": "false"}
+  ]
+}

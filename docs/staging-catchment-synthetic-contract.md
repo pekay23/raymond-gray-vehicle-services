@@ -19,3 +19,13 @@ All other staging APIs and writes remain denied. The adapter uses the existing l
 ## Verification
 
 The focused synthetic test verifies 20 reservations, denial of call 21 and reset prevention. It also covers missing/disabled bindings, origin rejection, identity denial, request ID denial, signed service destination and the successful scoped request. TypeScript and lint pass. Hosted service bindings, D1 capacity, billing, migrations, Auth registration and VMMS grants remain unverified. Do not deploy or enable until the owners approve the isolated resources and proof window.
+
+## Deployment preparation and blocker
+
+Read-only inventory of active staging version `80f97b0c-a369-46d5-bea1-551949dc9978` found existing ASSETS, IMAGES, STAGING_ACCESS_TOKEN, VEHICLE_BOOKINGS_STAGE (Durable Object), VMMS_VEHICLE_SERVICES_API (service), intake HMAC/key secrets, smoke secrets and booking limits/flags. The checked-in staging config does not reproduce that complete deployment. Do not deploy it over the active Worker. The local staging-worker.ts is the proposed adapter entrypoint, not a verified reproduction of that active version.
+
+Before any upload, recover and review the exact active source, generated Worker module exports (including VehicleBookingDO), full binding metadata and original deployment configuration. Preserve every existing binding and secret with an approved deployment mechanism. A version view does not recover secret values or establish source equivalence. The read-only preflight script intentionally blocks deployment until this review is complete.
+
+Proposed additions only are STAGING_CUSTOMER_DB (approved isolated D1), STAGING_VMMS (private service binding to raymond-gray-vmms-employee-stage), STAGING_CATCHMENT_ORIGIN, STAGING_CATCHMENT_KEY_ID=rg-catchment-pilot-v2, STAGING_CATCHMENT_HMAC_SECRET (dedicated secret), and the bounded enable flag. Keep STAGING_ACCESS_TOKEN protection. Apply both customer and staging budget migrations to the approved isolated DB; insert a single reviewed <=900-second window and synthetic link/session records. VMMS independently enforces its own budget and scope.
+
+CI must verify exact candidate heads, focused synthetic contract and budget tests, lint, TypeScript, Next and staging Worker builds, dry-run module exports and full binding preservation. The existing production deploy workflow is not a staging entrypoint. No staging upload workflow is enabled. Billing, resource isolation, protected secret provisioning, exact source recovery and owner review remain mandatory before a separately approved deployment.
