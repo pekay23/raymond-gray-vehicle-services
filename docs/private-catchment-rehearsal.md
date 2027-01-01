@@ -1,0 +1,11 @@
+# Private proof rehearsal
+
+Vehicle code head 911bed765f673ec58160132c88e2cf837e8cf2e7 passed CI 53078662213. Documentation-only local commit 44edd39 follows it. VMMS catchment head 849ceaeef4c30fb051eb69bcaa13a2a462b17f79 was exported to a disposable directory. No hosted settings were changed.
+
+Local browser tests passed at desktop and mobile widths for gated navigation and synthetic enabled journeys. The 18 Vehicle identity, contract and proof tests passed. VMMS restricted PostgreSQL and Workerd proof passed its checksummed ledger, ACL, signed request, replay/conflict, path/subject denial, unapproved zone and revocation checks. The local Workerd run used the newer Vehicle Miniflare/workerd binary because the available VMMS dependency binary could not support the compatibility date. The disposable fixture import was adjusted only in the temporary export.
+
+The combined cross-project script did not pass against the private employee-stage entrypoint. It expects a different gateway and fixture. An older general candidate bundle also failed the ledger guard. Neither result establishes the proposed private service cycle. The private VMMS proof and Vehicle gateway tests remain separate evidence.
+
+Before approval, add a local two-service binding rehearsal against the exact private VMMS entrypoint and restricted fixture, with real synthetic Vehicle session/link/consent storage. Exercise named RPC, expected denial matrix, replay, revoked links, and removal of the caller binding. Do not use a production bundle or weaken ledger guards. Record exact heads and runtime versions.
+
+Proposed approval scope remains the isolated proof Worker and D1, dedicated key, fixed synthetic records, maximum 15 minutes/20 signed calls, and temporary VS_CATCHMENT_PROOF binding to SyntheticCatchmentProof on the private VMMS employee-stage Worker. Preserve all existing bindings. VMMS must approve its own temporary version and fixture. Remove caller binding and disable gates after one invocation, revoke key, retire fixture, retain redacted evidence and remove only approved new resources. Recheck capacity and obtain explicit approval before any hosted action. The service cycle remains unverified.
