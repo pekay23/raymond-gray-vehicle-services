@@ -1,0 +1,49 @@
+ // Exercise the actual Vehicle adapter with a disposable linked session against
+ // the private Workerd receiver. The local transport bridges to that worker.
+ if(worker){
+  const vs=__VEHICLE_ROOT__;
+  const {DatabaseSync}=await import('node:sqlite');
+  const {readFileSync}=await import('node:fs');
+  const {CustomerStore,SESSION_COOKIE}=await import(vs+'/src/lib/customer/store.ts');
+  const {CUSTOMER_ISSUER}=await import(vs+'/src/lib/customer/runtime.ts');
+  const {stagingCatchment}=await import(vs+'/src/lib/customer/staging-catchment.ts');
+  const sql=new DatabaseSync(':memory:');
+  for(const file of ['migrations/customer/0001_customer_sessions.sql','migrations/staging/0001_synthetic_budget.sql'])
+   sql.exec(readFileSync(vs+'/'+file,'utf8'));
+  sql.prepare('INSERT INTO customer_links VALUES(?,?,?,?,?,1,1)').run('pilot',CUSTOMER_ISSUER,'synthetic-sub',f.customerSubject,'synthetic-evidence');
+  sql.prepare('INSERT INTO customer_vehicle_links VALUES(?,?,?,1)').run('pilot',f.vehicleReference,'synthetic-evidence');
+  const t=Math.floor(Date.now()/1000);
+  sql.prepare("INSERT INTO staging_catchment_budget VALUES('catchment-synthetic-v2',?,?,0)").run(t-1,t+300);
+  const db={prepare(query:string){let args: (string|number|null)[]=[];const st={
+   bind(...a:(string|number|null)[]){args=a;return st;},
+   async first(){return sql.prepare(query).get(...args)??null;},
+   async all(){return {results:sql.prepare(query).all(...args)};},
+   async run(){sql.prepare(query).run(...args);return {success:true};}
+  };return st;}};
+  const token='a'.repeat(64);
+  assert(await new CustomerStore(db).createSession(CUSTOMER_ISSUER,'synthetic-sub',token,'synthetic-sid'));
+  const origin='https://raymond-gray-vehicle-services-staging.example.workers.dev';
+  const stage={STAGING_CUSTOMER_DB:db,STAGING_VMMS:worker,
+   STAGING_CATCHMENT_SYNTHETIC_ENABLED:'true',STAGING_CATCHMENT_ORIGIN:origin,
+   STAGING_CATCHMENT_KEY_ID:f.keyId,STAGING_CATCHMENT_HMAC_SECRET:secret};
+  const call=async(action:string,body:unknown)=>stagingCatchment(new Request(origin+'/api/catchment-v2/'+action,{
+   method:'POST',headers:{origin,'content-type':'application/json',cookie:SESSION_COOKIE+'='+token},
+   body:JSON.stringify(body)}),action,stage);
+  const cmd={externalRequestId:f.externalRequestId,deliveryId:randomUUID(),revision:2,
+   vehicleReference:f.vehicleReference,service:'home',pickup:location,destination:null,condition:'Synthetic revision',destinationAgreement:false};
+  const sub=await call('submission',cmd);assert.equal(sub.status,200,await sub.clone().text());
+  const receipt=await sub.json();
+  const replay=await call('submission',cmd);assert.equal(replay.status,200);assert.deepEqual(await replay.json(),receipt);
+  const tracking={externalRequestId:f.externalRequestId,deliveryId:randomUUID()};
+  assert.equal((await call('tracking',tracking)).status,200);
+  assert.equal((await call('submission',{...cmd,vehicleReference:'other'})).status,403);
+  const decision={externalRequestId:f.externalRequestId,deliveryId:randomUUID(),quoteId:null,disclosureDigest:null,decision:'callback',consent:true};
+  assert.equal((await call('approval',decision)).status,200);
+  assert.equal((await call('zone',{})).status,409);
+  assert.equal((await call('invoice',{externalRequestId:f.externalRequestId,invoiceId:f.externalRequestId})).status,403);
+  sql.prepare("UPDATE customer_links SET active=0,evidence_reference='revoked' WHERE id='pilot'").run();
+  assert.equal((await call('tracking',tracking)).status,403);
+  sql.close();
+  console.log('PASS Vehicle linked session, signed private VMMS revision/replay, tracking, callback, denials and revocation');
+ }
+
