@@ -18,7 +18,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: bun test tests/customer-auth.test.ts tests/catchment-v2.test.ts
+      - run: bun test tests/customer-auth.test.ts tests/catchment-v2.test.ts tests/catchment-proof.test.js
       - run: bun run lint
       - run: bun run tsc --noEmit --incremental false
       - run: bun run build
