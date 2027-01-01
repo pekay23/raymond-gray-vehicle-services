@@ -24,3 +24,5 @@ jobs:
       - run: bun run build
       - name: Build staging candidate without upload
         run: bun run build:vinext
+      - name: Validate private Worker bundle without upload
+        run: bunx wrangler@4.176.2 deploy --config wrangler.catchment-proof.review.json --dry-run

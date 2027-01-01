@@ -1,0 +1,13 @@
+{
+  "name": "raymond-gray-vehicle-services-catchment-proof",
+  "main": "catchment-proof-worker.ts",
+  "compatibility_date": "2026-12-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {"enabled": false},
+  "vars": {
+    "STAGING_CATCHMENT_SYNTHETIC_ENABLED": "false",
+    "STAGING_CATCHMENT_KEY_ID": "rg-catchment-pilot-v2"
+  }
+}

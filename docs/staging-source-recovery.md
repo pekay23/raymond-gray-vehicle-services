@@ -1,0 +1,13 @@
+# Staging source recovery
+
+The protected multipart snapshot SHA256 is 641a72294964503331b60fadda8e0f4d4e744654009d134529b64d97f29b3b8c. Its 140 module parts were compared locally with a frozen-lockfile build of Git commit 68911108ffaf7140ad35eac546203c193ae7b4d7 using RG_VEHICLE_DIRECT_STAGE_CANDIDATE=1. 132 parts matched byte-for-byte by SHA256. Four additional hashed modules matched after normalizing generated module filenames. The worker entry still differed after normalization, and build-values modules and index differed. Exact deployed-code equivalence is unproven.
+
+The closest candidate includes the historical VehicleBookingDO and direct staging gate. Preserve the snapshot securely. Do not commit it or publish secret bindings. Reproduce the original build environment and asset package, compare the full module manifest and raw bytes, and verify the currently deployed version again before approving any replacement. A code-only match cannot prove asset or binding preservation.
+
+A scheduled one-shot harness remains a proposal. First inventory existing cron triggers and ensure a new schedule cannot replace unrelated triggers. Use an isolated durable result record, no public trigger, fixed synthetic identities and request ID, the 15-minute/20-call reservation, and the private service binding. Require independent VMMS budget enforcement. Inherit existing secrets and bindings only where the deployment API explicitly supports strict inheritance; validate every inherited binding and reject missing ones. Keep production and main untouched. Remove the temporary schedule and disable the harness after the approved window. No hosted mutation has been performed.
+
+## Wrapper proof
+
+A local Workerd test loaded all 140 snapshot modules, renamed only the entry module, and wrapped its default fetch while re-exporting named exports. Three unauthenticated requests returned identical status and bodies. The original entry includes VehicleBookingDO. This establishes basic delegation only. It does not verify authenticated traffic, scheduled events, durable-object state, asset serving, or Cloudflare binding inheritance.
+
+Use the exact active version as the inheritance source only after validating the provider's strict inheritance semantics and complete binding manifest. Preserve existing asset metadata and cron triggers separately. Record the active version and trigger configuration for rollback before any approved upload. A scheduled harness needs a durable one-shot claim and redacted result, with no public route. Roll back to the exact previous version and restore the prior trigger set. Verify both after rollback. No upload was performed.
